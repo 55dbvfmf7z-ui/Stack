@@ -39,10 +39,11 @@ label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}label inp
 .cel b{display:block;font-size:38px}
 .badge{opacity:.35}.badge.on{opacity:1;border-color:var(--g)}
 .ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;position:relative}.ring:after{content:"";position:absolute;inset:8px;background:var(--card);border-radius:50%}.ring span{position:relative;z-index:1}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center}#lock[hidden]{display:none}
 @media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:fixed;top:auto;bottom:0;left:0;z-index:5;flex-direction:row;overflow-x:auto;border:0;border-top:1px solid var(--line);background:var(--bg);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:0}.logo{display:none}nav a{flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 12px;white-space:nowrap}main{width:100%;padding:20px 14px calc(96px + env(safe-area-inset-bottom))}input,select{font-size:16px}h1{font-size:22px}.v{font-size:22px}.grid,.g2{grid-template-columns:1fr}.grid.st{grid-template-columns:1fr 1fr}.card{padding:15px}.li{flex-wrap:wrap}.li>.f{flex:1 1 55%}.md{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<nav id=nav></nav><main id=main></main><div id=m></div><div id=t></div>
+<nav id=nav></nav><main id=main></main><div id=m></div><div id=t></div><div id=lock hidden></div>
 <script>
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),
 esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
@@ -53,7 +54,7 @@ bar=(p,c)=>`<div class=bar><i style="width:${Math.max(0,Math.min(100,p))}%;${c?'
 col=p=>p>=100?'var(--r)':p>=75?'var(--y)':'var(--g)',pc=(a,b)=>b>0?a/b*100:0;
 const DC=['Housing','Groceries','Restaurants & Takeout','Transportation','Fuel','Vehicle','Utilities','Phone & Internet','Subscriptions','Entertainment','Shopping','Personal Care','Health & Fitness','Debt Payments','Miscellaneous'];
 const PAL=['#34e8a0','#5ab8ff','#f4c553','#ff8a65','#b28dff','#ff6b9d','#4dd0c8','#9ccc65','#e0e0e0'];
-const VER='1.2';
+const VER='1.3';
 let S,F={q:'',t:'',c:'',m:''},V='dash';
 function load(){try{S=JSON.parse(localStorage.getItem('stack'))}catch(e){}
 S=S||{acc:[{id:'a1',name:'Chequing',type:'cash',open:0},{id:'a2',name:'Savings',type:'save',open:0}],tx:[],debts:[],goals:[],bills:[],bud:{},cats:[...DC],checks:[],badges:{},set:{cur:'CAD',p1:15,p2:0,rate:0,ot:1.5,ded:20,ret:0,total:0,week:0,theme:'dark',hide:[],notif:true,strat:'avalanche',extra:0}}}
@@ -204,8 +205,15 @@ function setv(){let s=S.set;const inp=(k,l,t='number')=>`<label>${l}<input type=
  <div class=card><h2>Preferences</h2><label>Currency<select onchange="S.set.cur=this.value;save();render()">${['CAD','USD','EUR','GBP','AUD'].map(c=>`<option ${s.cur==c?'selected':''}>${c}`).join('')}</select></label><label>Theme<select onchange="S.set.theme=this.value;save();render()"><option value=dark ${s.theme=='dark'?'selected':''}>Dark<option value=light ${s.theme=='light'?'selected':''}>Light</select></label><label class=row style="color:var(--tx)"><input type=checkbox style="width:auto" ${s.notif?'checked':''} onchange="S.set.notif=this.checked;save()"> Remind me of bills due within 3 days when I open STACK</label></div>
  <div class=card><h2>Accounts</h2>${S.acc.map(a=>`<div class=li><div class=f>${esc(a.name)} <span class=tag>${a.type=='cash'?'cash':'savings'}</span></div><b>${fmt(ab(a))}</b><button class="btn gh s" onclick="accForm('${a.id}')">Edit</button><button class="btn d s" onclick="delAcc('${a.id}')">✕</button></div>`).join('')}<button class="btn s" style="margin-top:10px" onclick=accForm()>+ Add account</button></div>
  <div class=card><h2>Categories</h2><div class=row>${S.cats.map(k=>`<span class=tag style="padding:5px 10px">${esc(k)} <a style="cursor:pointer;color:var(--r)" onclick="delCat(${JSON.stringify(k).replace(/"/g,'&quot;')})">✕</a></span>`).join('')}</div><div class=row style="margin-top:10px"><input id=nc placeholder="New category" style="flex:1"><button class="btn s" onclick="let v=$('#nc').value.trim();if(v&&!S.cats.includes(v)){S.cats.push(v);save();render()}">Add</button></div></div>
+ <div class=card><h2>App lock</h2><p class="sm mut" style="margin-bottom:10px">${s.lock?'On. STACK asks for Face ID (or your fingerprint) when you open it and after 30 seconds in the background.':'Require Face ID, Touch ID or a fingerprint to open STACK on this device.'}</p>${s.lock?'<button class="btn d s" onclick=disableLock()>Turn off</button>':'<button class="btn s" onclick=enableLock()>Turn on app lock</button>'}<p class="sm mut" style="margin-top:10px">The lock is per device. It hides your data from anyone using your phone, but doesn't encrypt it.</p></div>
  <div class=card><h2>App version</h2><p class="sm mut" style="margin-bottom:10px">You are on version ${VER}. Checking never touches your data.</p><button class="btn s" id=upb onclick=chkUpd()>Check for update</button></div>
  <div class=card><h2>Your data</h2><p class="sm mut" style="margin-bottom:10px">Stored privately in this browser only. Back up regularly, especially before clearing browser data.</p><div class=row><button class="btn s" onclick=bk()>Download backup</button><label class="btn gh s" style="margin:0;cursor:pointer">Restore backup<input type=file accept=.json hidden onchange=rs(this)></label><button class="btn gh s" onclick=ex()>Export CSV</button><button class="btn d s" onclick="if(confirm('Erase ALL data? This cannot be undone.')){localStorage.removeItem('stack');load();render()}">Erase everything</button></div></div></div>`}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function showLock(){if(!S.set.lock)return;let l=$('#lock');l.hidden=false;l.innerHTML='<div class=logo style="display:block;padding:0 0 8px;font-size:30px">ST<b>A</b>CK</div><p class=mut style="margin-bottom:20px">Locked</p><button class=btn onclick=unlock()>Unlock with Face ID</button>'}
+async function unlock(){try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub(S.set.lock)}],userVerification:'required',timeout:60000}});$('#lock').hidden=true}catch(e){toast('Not unlocked. Try again.')}}
+async function enableLock(){try{if(!window.PublicKeyCredential)throw 0;let c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'STACK'},user:{id:rnd(16),name:'stack',displayName:'STACK'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});S.set.lock=b64(c.rawId);save();toast('App lock is on');render()}catch(e){toast('Could not set up the lock. It needs the hosted https link and a device with Face ID or a fingerprint reader.')}}
+function disableLock(){if(confirm('Turn off the app lock?')){S.set.lock='';save();render()}}
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(S.set.lock&&hid&&Date.now()-hid>30000)showLock()});
 async function chkUpd(){let b=$('#upb');b.textContent='Checking…';try{let r=await fetch(location.pathname+'?c='+Date.now(),{cache:'reload'}),t=await r.text(),v=(t.match(/const VER='([^']+)'/)||[])[1];
  if(!v)throw 0;if(v!=VER){toast('Update found: version '+v+'. Reloading…');setTimeout(()=>location.reload(),900)}else{toast('You have the latest version');b.textContent='Check for update'}}
  catch(e){toast('Could not check. Are you online?');b.textContent='Check for update'}}
@@ -214,7 +222,7 @@ function delAcc(id){if(S.acc.length<2)return toast('Keep at least one account');
 function delCat(k){S.cats=S.cats.filter(x=>x!=k);if(!S.cats.length)S.cats=['Miscellaneous'];save();render()}
 function dl(n,t,ty){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click()}
 const bk=()=>dl(`stack-backup-${today()}.json`,JSON.stringify(S),'application/json');
-function rs(el){el.files[0]?.text().then(x=>{try{let o=JSON.parse(x);if(!o.acc||!o.tx)throw 0;if(confirm('Replace all current data with this backup?')){S=o;save();render();toast('Backup restored')}}catch(e){toast('That file is not a STACK backup')}})}
+function rs(el){el.files[0]?.text().then(x=>{try{let o=JSON.parse(x);if(!o.acc||!o.tx)throw 0;if(confirm('Replace all current data with this backup?')){o.set.lock='';S=o;save();render();toast('Backup restored')}}catch(e){toast('That file is not a STACK backup')}})}
 function ex(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',T=(r)=>r.map(x=>x.map(q).join(',')).join('\n'),nm=id=>(S.acc.find(a=>a.id==id)||S.debts.find(d=>d.id==id)||{}).name||'';
  dl('stack-transactions.csv',T([['date','type','name','amount','category','account','to','interest','gross','notes'],...S.tx.map(t=>[t.date,t.type,t.name,t.amt,t.cat,nm(t.acct),nm(t.to),t.int,t.gross,t.note])]),'text/csv');
  dl('stack-debts.csv',T([['name','type','balance','original','rate','minimum','due_day','limit'],...S.debts.map(d=>[d.name,d.type,db(d).toFixed(2),d.orig,d.rate,d.min,d.due,d.limit])]),'text/csv');
@@ -226,6 +234,6 @@ function render(){document.documentElement.dataset.theme=S.set.theme;$('#nav').i
  $('#main').innerHTML=NAV.find(n=>n[0]==V)[3]();if(V=='inc')pcalc();else if(V!='ins')badges()}
 function go(k){V=k;render();scrollTo(0,0)}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')cm()});
-render();
+showLock();render();
 if(S.set.notif){let n=upcoming(3).filter(x=>x.k=='bill'||x.k=='debt');if(n.length)setTimeout(()=>toast(`${n.length} payment(s) due within 3 days`),600)}
 </script></body></html>
