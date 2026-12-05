@@ -1,0 +1,4 @@
+[data-theme=midnight]{--bg:#0a0e1a;--card:#121829;--c2:#1a2238;--line:#27304a;--tx:#eaf0ff;--mut:#8591ad}
+[data-theme=forest]{--bg:#0b110d;--card:#121c15;--c2:#1a2820;--line:#25362b;--tx:#ecf5ee;--mut:#86978b}
+[data-theme=mocha]{--bg:#14100d;--card:#1e1814;--c2:#2a211b;--line:#3a2e25;--tx:#f5ede6;--mut:#a39382}
+main,.md{zoom:var(--fs,1)}
