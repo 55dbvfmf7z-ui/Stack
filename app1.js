@@ -43,10 +43,10 @@ function form(title,fs,cb,vals={}){$('#m').innerHTML=`<div class=mb onmousedown=
  let fm=$('#m form');fm.querySelector('input,select').focus();formHook(fm);fm.onsubmit=e=>{e.preventDefault();let o={};fs.forEach(f=>{let v=fm[f.k].value;o[f.k]=f.t=='number'?(+v||0):v});if(cb(o)===false)return;cm();save();render();toast('Saved')}}
 const accO=(debts)=>[...S.acc.map(a=>[a.id,a.name]),...(debts?S.debts.map(d=>[d.id,'Charge to '+d.name]):[])];
 // ---- transactions
-function txForm(type,id,pre={}){let t=id?S.tx.find(x=>x.id==id):{},ty=type||t.type,v={date:today(),acct:S.acc[0].id,...pre,...t};
+function txForm(type,id,pre={}){let t=id?S.tx.find(x=>x.id==id):{},ty=type||t.type,v={date:today(),acct:S.acc[0].id,...pre,...t},warnedId=null;
  const dt={k:'date',l:'Date',t:'date',r:1};
  const F_={income:[{k:'name',l:'Pay source / description',r:1},{k:'amt',l:'Net amount (deposited)',t:'number',r:1},{k:'gross',l:'Gross amount (optional)',t:'number'},dt,{k:'kind',l:'Type',o:['Regular pay','Overtime','Bonus','Other income']},{k:'tax',l:'Tax',o:[['w','Tax withheld'],['n','No tax withheld']],v:'w'},{k:'acct',l:'Deposit to',o:accO()},{k:'rec',l:'Frequency',o:['One-time','Recurring']},{k:'note',l:'Notes'}],
- expense:[{k:'amt',l:'Amount',t:'number',r:1},{k:'name',l:'What was it for?',r:1},dt,{k:'cat',l:'Category',o:S.cats},{k:'acct',l:'Paid with',o:accO(1)},{k:'goal',l:'Take from a goal (optional)',o:[['','None'],...S.goals.map(g=>[g.id,g.name])],h:'For costs you saved up for. Also pick your savings account above.'},{k:'method',l:'Payment method',o:['Debit','Credit card','Cash','E-transfer','Other']},{k:'rec',l:'Frequency',o:['One-time','Recurring']},{k:'note',l:'Notes'}],
+ expense:[{k:'amt',l:'Amount',t:'number',r:1},{k:'name',l:'What was it for?',r:1},dt,{k:'cat',l:'Category',o:S.cats},{k:'acct',l:'Paid with',o:accO(1)},{k:'goal',l:'Take from a goal (optional)',o:[['','None'],...S.goals.map(g=>[g.id,g.name])],h:'For costs you saved up for. Also pick your savings account above.'},{k:'rec',l:'Frequency',o:['One-time','Recurring']},{k:'note',l:'Notes'}],
  transfer:[{k:'amt',l:'Amount',t:'number',r:1},{k:'acct',l:'From',o:accO()},{k:'to',l:'To',o:accO(),v:S.acc[1]?.id},{k:'goal',l:'Goal (optional)',o:[['','None'],...S.goals.map(g=>[g.id,g.name])]},dt,{k:'note',l:'Notes'}],
  debtpay:[{k:'debt',l:'Debt',o:S.debts.map(d=>[d.id,d.name])},{k:'amt',l:'Total payment',t:'number',r:1},{k:'int',l:'Of which interest',t:'number',h:'Shown on your statement. Leave blank if unsure.'},{k:'acct',l:'Paid from',o:accO()},dt,{k:'note',l:'Notes'}]}[ty];
  if(ty=='debtpay'&&!S.debts.length)return toast('Add a debt first');
@@ -54,6 +54,7 @@ function txForm(type,id,pre={}){let t=id?S.tx.find(x=>x.id==id):{},ty=type||t.ty
   if(ty=='transfer'&&o.acct==o.to){toast('Choose two different accounts');return false}
   if(ty=='debtpay'){o.name='Payment: '+S.debts.find(d=>d.id==o.debt).name;o.cat='Debt Payments';if(o.int>o.amt){toast('Interest exceeds payment');return false}}
   if(ty=='transfer'){o.name=o.goal?'Goal: '+S.goals.find(g=>g.id==o.goal).name:'Transfer'}
+  let dp=id?0:dupOf(ty,o);if(dp&&warnedId!=dp.id){warnedId=dp.id;dupWarn(dp);return false}
   let g=o.goal&&S.goals.find(x=>x.id==o.goal),before=g?pc(gcur(g),g.target):0;
   if(id)Object.assign(t,o);else S.tx.push({id:uid(),type:ty,...o});
   if(g){let a=pc(gcur(g),g.target);[100,75,50,25].some(m=>before<m&&a>=m&&(celebrate(m==100?'🏆':'✦',`${g.name}: ${m}% reached`),1))}
