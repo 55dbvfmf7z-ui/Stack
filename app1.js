@@ -9,7 +9,7 @@ const DC=['Housing','Groceries','Restaurants & Takeout','Transportation','Fuel',
 const PAL=['#34e8a0','#5ab8ff','#f4c553','#ff8a65','#b28dff','#ff6b9d','#4dd0c8','#9ccc65','#e0e0e0'];
 let S,F={q:'',t:'',c:'',m:''},V='dash';
 function load(){load0();norm()}
-function norm(){S.shifts??=[];S.yearly??=[];S.stubs??=[];S.set={taxPct:25,ehrs:45,otm:'weekly',lump:{},o3:{},...S.set}}
+function norm(){S.shifts??=[];S.yearly??=[];S.stubs??=[];S.set={taxPct:25,ehrs:45,otm:'weekly',lump:{},o3:{},pe:15,...S.set};if(!S.set.pmig){if(S.set.p1==15&&S.set.p2==0){S.set.p1=20;S.set.p2=5}S.set.pmig=1}}
 function load0(){try{S=JSON.parse(localStorage.getItem('stack'))}catch(e){}
 S=S||{acc:[{id:'a1',name:'Chequing',type:'cash',open:0},{id:'a2',name:'Savings',type:'save',open:0}],tx:[],debts:[],goals:[],bills:[],bud:{},cats:[...DC],checks:[],badges:{},set:{cur:'CAD',p1:15,p2:0,rate:0,ot:1.5,ded:20,ret:0,total:0,week:0,theme:'dark',hide:[],notif:true,strat:'avalanche',extra:0}}}
 function save(){try{localStorage.setItem('stack',JSON.stringify(S))}catch(e){toast('Storage unavailable: use Settings → Backup')}}
