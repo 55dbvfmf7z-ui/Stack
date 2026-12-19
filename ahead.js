@@ -6,7 +6,7 @@ function ahPeriods(from,to){let o=[],d=addD(from,-75);for(let k=0;k<12;k++){let 
 function ahPay(p,h){let P=pp(),t=today();
  if(!P.r){let inc=S.tx.filter(x=>x.type=='income'&&x.date>=addD(t,-92));return{net:inc.length?sum(inc,x=>x.amt)/6:0,how:'average of your recent paycheques'}}
  let fs=p.a>t?p.a:addD(t,1),ex=h>40&&fs<=p.b?(h-40)/5*wdays(fs,p.b):0,q=perPay(p,ex);
- return{net:Math.max(0,q.net),how:`${q.wd} weekdays × 8 h${q.adj?`, ${q.adj>0?'+':''}${q.adj} h adjusted`:''}${ex?`, +${+ex.toFixed(1)} h what-if overtime`:''}`}}
+ return{net:Math.max(0,q.net),how:`${q.wd} weekdays × 8 h${q.oth?`, +${q.oth} h overtime`:''}${q.off?`, −${q.off} h off`:''}${ex?`, +${+ex.toFixed(1)} h what-if overtime`:''}`}}
 function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.filter(a=>a.type=='cash').map(a=>a.id);
  const P=ahPeriods(t,end).filter(p=>!(p.pay==t&&S.tx.some(x=>x.type=='income'&&x.date==t)));
  P.forEach(p=>{let q=ahPay(p,o.hrs);ev.push({d:p.pay,n:'Payday',a:q.net,k:'pay',how:q.how,p})});
