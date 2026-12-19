@@ -12,7 +12,7 @@ function tidy(root){root.querySelectorAll('.li').forEach(li=>{if(li.dataset.t)re
  bs.forEach(b=>{if(b.innerText.trim()=='✕'){b.className='ix del';b.setAttribute('aria-label','Delete')}})})}
 new MutationObserver(()=>tidy($('#main'))).observe($('#main'),{childList:true,subtree:true});
 // ---- transactions: say rows are tappable
-{const n=NAV.find(x=>x[0]=='tx'),t0=n[3];n[3]=function(){return t0().replace('<div id=tl>','<div class="sm mut" style="margin:-2px 0 4px">Tap an entry to edit it.</div><div id=tl>')}}
+{const n=NAV.find(x=>x[0]=='tx'),t0=n[3];n[3]=function(){return t0().replace('<div id=tl>','<div class="sm mut" style="margin:-2px 0 4px">Click any entry to edit it.</div><div id=tl>')}}
 // ---- settings: pay lives in Hours now; add a name for the greeting
 {const n=NAV.find(x=>x[0]=='set'),s0=n[3];n[3]=function(){let h=s0(),a=h.indexOf('<div class=card><h2>Pay & rates</h2>'),b=h.indexOf('<button class="btn s" onclick=render()>Apply</button></div>',a);
  if(a>=0&&b>a)h=h.slice(0,a)+`<div class=card><h2>You</h2><label>First name (for the greeting on Home)<input id=st_name value="${esc(S.set.name||'')}" placeholder="Optional" onchange="S.set.name=this.value.trim();save()"></label><div class=k style="margin-top:6px">Pay</div><p class=sm style="margin:4px 0 10px">Your rate, overtime, paydays and deductions are together on the Pay page.</p><button class="btn gh s" onclick="go('hrs');setTimeout(()=>document.querySelector('#main h2:nth-of-type(1)')&&[...document.querySelectorAll('#main h2')].find(x=>x.innerText=='Pay setup')?.scrollIntoView({behavior:'smooth'}),50)">Open pay setup</button></div>`+h.slice(b+'<button class="btn s" onclick=render()>Apply</button></div>'.length);
