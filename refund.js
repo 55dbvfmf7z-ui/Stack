@@ -1,0 +1,5 @@
+function refForm(id,pre={}){let t=id&&S.tx.find(x=>x.id==id),oa=[...S.acc.map(a=>[a.id,a.name]),...S.debts.map(d=>[d.id,'Card or loan: '+d.name])];
+ form(t?'Edit refund':'Add refund',[{k:'amt',l:'Refund amount',t:'number',r:1},{k:'name',l:'What was refunded?',r:1},{k:'date',l:'Date',t:'date',r:1},{k:'cat',l:'Budget category to credit back',o:S.cats,h:'The refund lowers spending in this category, so the room comes back to your budget.'},{k:'acct',l:'Refunded to',o:oa,h:'A refund to a credit card lowers what you owe on it.'},{k:'note',l:'Notes'}],
+ o=>{if(o.amt<=0){toast('Enter an amount above 0');return false}let v={...o,amt:-o.amt};if(t)Object.assign(t,v);else S.tx.push({id:uid(),type:'expense',refund:1,rec:'One-time',...v})},
+ t?{...t,amt:-t.amt}:{date:today(),acct:S.acc[0].id,cat:S.cats.includes('Shopping')?'Shopping':S.cats[0],...pre})}
+{const t0=txForm;txForm=function(type,id,pre){if(type=='refund')return refForm(0,pre);let t=id&&S.tx.find(x=>x.id==id);if(t&&t.refund)return refForm(id);return t0(type,id,pre)}}
