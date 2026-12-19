@@ -3,7 +3,9 @@ const GR=[['home','◧','Home',['dash']],['money','⇄','Money',['tx','inc']],['
 const grOf=v=>GR.find(g=>g[3].includes(v))||GR[0],pgName=v=>(NAV.find(n=>n[0]==v)||[])[2];
 function goG(k){let g=GR.find(x=>x[0]==k);go(LSUB[k]&&g[3].includes(LSUB[k])?LSUB[k]:g[3][0])}
 render=function(){applyTheme();let g=grOf(V);LSUB[g[0]]=V;
- $('#nav').innerHTML='<div class=logo>ST<b>A</b>CK</div>'+GR.map(([k,i,l])=>`<a tabindex=0 class="${g[0]==k?'on':''}" onclick="goG('${k}')" onkeydown="if(event.key=='Enter')goG('${k}')"><span>${i}</span>${l}</a>`).join('');
+ $('#nav').innerHTML='<div class=logo>ST<b>A</b>CK</div><div class=navm>'+GR.map(([k,i,l])=>`<a tabindex=0 class="${g[0]==k?'on':''}" onclick="goG('${k}')" onkeydown="if(event.key=='Enter')goG('${k}')"><span>${i}</span>${l}</a>`).join('')+'</div><div class=navd>'+
+ GR.map(([k,i,l,P])=>`<div class=ngrp>${k=='home'?'':`<div class=nh><span>${i}</span>${l}</div>`}${P.map(v=>`<a tabindex=0 class="${V==v?'on':''} ${k=='home'?'top':''}" onclick="go('${v}')" onkeydown="if(event.key=='Enter')go('${v}')">${k=='home'?`<span>${i}</span>Home`:pgName(v)}</a>`).join('')}</div>`).join('')+
+ `<div class=nfoot><button class="btn" onclick=qa()>+ Add</button><button class="btn gh s" onclick=chkOpen()>Check my balance</button><a class=keys onclick=keysHelp()>Keyboard shortcuts <kbd>?</kbd></a></div></div>`;
  let tabs=g[3].length>1?`<div class="chips subtabs" style="margin:0 0 16px">${g[3].map(v=>`<button class="${v==V?'on':''}" onclick="go('${v}')">${pgName(v)=='Overview'?'Home':pgName(v)}</button>`).join('')}</div>`:'';
  $('#main').innerHTML=tabs+(NAV.find(n=>n[0]==V)||NAV[0])[3]();if(V=='inc')pcalc();else if(V!='ins')badges()};
 {let st=document.createElement('style');st.textContent='@media(max-width:760px){nav{overflow-x:hidden}nav a{flex:1;min-width:0;padding:6px 2px}}';document.head.append(st)}
@@ -19,14 +21,15 @@ function home(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),orig=sum(S.debts,d=>d.o
  if(typeof ruList=='function'){let H=S.set.rh||[];nx=ruList().find(x=>!H.includes(x.id)&&x.st=='warn')}
  const tile=(k,v,sub,go_,w)=>`<div class="tile" onclick="${go_}"><div class=k>${k}</div><div class=v>${v}</div>${w!=null?bar(w):''}<div class="sm mut">${sub}</div></div>`;
  return `<div class="row sp homehead"><div><h1>${greet()}</h1><div class=sub>${new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})}</div></div><button class="ix eye" aria-label="${S.set.priv?'Show':'Hide'} amounts" title="${S.set.priv?'Show':'Hide'} amounts" onclick="S.set.priv=!S.set.priv;save();render()">${S.set.priv?'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.7M6.6 6.7A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2"/></svg>':'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx=12 cy=12 r=2.5 /></svg>'}</button></div>`+setup()+
- `${typeof ahMoney=='function'?ahMoney(1):''}
- <div class="tiles">
+ `<div class=homegrid><div class=a-hero>${typeof ahMoney=='function'?ahMoney(1):''}</div>
+ <div class="tiles a-tiles">
  ${S.debts.length?tile('Debt',fmt(dd),`${Math.round(paid)}% paid off${dfd?' · free by '+dfd:''}`,"go('debt')",paid):''}
  ${ef?tile('Emergency fund',fmt(gcur(ef)),`${Math.round(pc(gcur(ef),ef.target))}% of ${fmt(ef.target)}`,"go('goal')",pc(gcur(ef),ef.target)):tile('Emergency fund','Not started','Tap to create the goal',"goalForm()")}
  ${B?tile('Budget left',fmt(B-m.exp),`of ${fmt(B)} this month`,"go('bud')",pc(m.exp,B)):''}
  ${P.r?tile('This paycheque',fmt(PR.net),`${+PR.h.toFixed(2)} h · pays ${fd(cp.pay)}${PR.adj?'':' · <a onclick="event.stopPropagation();go(\'hrs\')">add overtime</a>'}`,"go('hrs')"):''}
  </div>
- ${nx?`<div class="card next" onclick="go('ins')"><div class=k>Next step</div><b>${esc(nx.name)}</b><div class=sm style="margin-top:4px">${nx.line}</div><div class="sm lnk">See all money rules →</div></div>`:S.tx.length?'<div class="card sm next">Every money rule that applies to you is on track. Nice work.</div>':''}
+ <div class="card a-up"><div class="row sp"><h2 style="margin:0">Coming up</h2><a class="sm lnk" onclick="go('ahead')">Full forecast →</a></div>${(()=>{let U=upcoming(21).filter(u=>u.k!='goal').slice(0,8);return U.length?U.map(u=>`<div class="li sm"><span class=mut>${fd(u.d)}</span><span class=f style="${u.k=='pay'?'color:var(--g)':''}">${esc(u.n)}</span><b class="${u.k=='pay'?'pos':''}">${u.a?fmt(u.a):''}</b></div>`).join(''):'<p class="sm mut" style="margin-top:8px">Nothing due in the next 3 weeks.</p>'})()}</div>
+ ${nx?`<div class="card next a-next" onclick="go('ins')"><div class=k>Next step</div><b>${esc(nx.name)}</b><div class=sm style="margin-top:4px">${nx.line}</div><div class="sm lnk">See all money rules →</div></div>`:S.tx.length?'<div class="card sm next a-next">Every money rule that applies to you is on track. Nice work.</div>':''}</div>
  <button class="btn gh s" style="margin:4px 0 14px" onclick="S.set.more=!S.set.more;save();render()">${more?'Show less':'More numbers and charts'}</button>
  ${more?`<div class="grid st">${[['Savings',fmt(sav())],['Net worth',fmt(cash()+sav()-dd+rsp),cash()+sav()-dd+rsp<0?'neg':'pos'],['Income this month',fmt(m.inc)],['Spent this month',fmt(m.exp)],...(rsp?[['RSP balance',fmt(rsp)]]:[])].map(([k,v,cl])=>`<div class=card><div class=k>${k}</div><div class="v ${cl||''}">${v}</div></div>`).join('')}</div>${widgets}<div style="margin-top:10px"><button class="btn gh s" onclick=custom()>Choose widgets</button></div>`:''}`}
 NAV[0][3]=home;
