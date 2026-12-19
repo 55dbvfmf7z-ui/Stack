@@ -5,11 +5,11 @@ today=()=>iso(new Date()),D=s=>new Date(s+'T12:00:00'),fd=(s,wd)=>{if(!s)return'
 fmt=n=>S.set.priv?'$•••':new Intl.NumberFormat('en-CA',{style:'currency',currency:S.set.cur||'CAD'}).format(n||0),
 bar=(p,c)=>`<div class=bar><i style="width:${Math.max(0,Math.min(100,p))}%;${c?'background:'+c:''}"></i></div>`,
 col=p=>p>=100?'var(--r)':p>=75?'var(--y)':'var(--g)',pc=(a,b)=>b>0?a/b*100:0;
-const DC=['Housing','Groceries','Restaurants & Takeout','Transportation','Fuel','Vehicle','Utilities','Phone & Internet','Subscriptions','Entertainment','Shopping','Personal Care','Health & Fitness','Debt Payments','Miscellaneous'];
+const DC=['Housing','Groceries','Restaurants & Takeout','Transportation','Fuel','Vehicle','Utilities','Phone & Internet','Subscriptions','Entertainment','Shopping','Personal Care','Health & Fitness','Interest charges','Debt Payments','Miscellaneous'];
 const PAL=['#34e8a0','#5ab8ff','#f4c553','#ff8a65','#b28dff','#ff6b9d','#4dd0c8','#9ccc65','#e0e0e0'];
 let S,F={q:'',t:'',c:'',m:''},V='dash';
 function load(){load0();norm()}
-function norm(){S.shifts??=[];S.yearly??=[];S.stubs??=[];S.set={taxPct:25,ehrs:45,otm:'weekly',lump:{},o3:{},pe:15,...S.set};if(!S.set.pmig){if(S.set.p1==15&&S.set.p2==0){S.set.p1=20;S.set.p2=5}S.set.pmig=1}}
+function norm(){S.shifts??=[];S.yearly??=[];S.stubs??=[];S.set={taxPct:25,ehrs:45,otm:'weekly',lump:{},o3:{},pe:15,...S.set};if(!S.set.pmig){if(S.set.p1==15&&S.set.p2==0){S.set.p1=20;S.set.p2=5}S.set.pmig=1}if(!S.set.icmig){if(!S.cats.includes('Interest charges')){let i=S.cats.indexOf('Debt Payments');S.cats.splice(i<0?S.cats.length:i,0,'Interest charges')}S.tx.forEach(t=>{if(t.type=='expense'&&t.cat=='Debt Payments')t.cat='Interest charges'});S.set.icmig=1}}
 function load0(){try{S=JSON.parse(localStorage.getItem('stack'))}catch(e){}
 S=S||{acc:[{id:'a1',name:'Chequing',type:'cash',open:0},{id:'a2',name:'Savings',type:'save',open:0}],tx:[],debts:[],goals:[],bills:[],bud:{},cats:[...DC],checks:[],badges:{},set:{cur:'CAD',p1:15,p2:0,rate:0,ot:1.5,ded:20,ret:0,total:0,week:0,theme:'dark',hide:[],notif:true,strat:'avalanche',extra:0}}}
 function save(){try{localStorage.setItem('stack',JSON.stringify(S))}catch(e){toast('Storage unavailable: use Settings → Backup')}}
@@ -18,12 +18,12 @@ load();
 const ab=a=>a.open+sum(S.tx,t=>(t.acct==a.id?(t.type=='income'?t.amt:-t.amt):0)+(t.to==a.id&&t.type=='transfer'?t.amt:0));
 const db=d=>d.bal0+sum(S.tx,t=>(t.acct==d.id&&t.type=='expense'?t.amt:0)-(t.debt==d.id&&t.type=='debtpay'?t.amt-(t.int||0):0));
 const cash=()=>sum(S.acc.filter(a=>a.type=='cash'),ab),sav=()=>sum(S.acc.filter(a=>a.type=='save'),ab),debt=()=>sum(S.debts,d=>Math.max(0,db(d)));
-function mo(m){let r={inc:0,exp:0,cat:{},sv:0};S.tx.forEach(t=>{if(!t.date.startsWith(m))return;
+function mo(m){let r={inc:0,exp:0,cat:{},sv:0,pay:0};S.tx.forEach(t=>{if(!t.date.startsWith(m))return;
  if(t.type=='income')r.inc+=t.amt;else if(t.type=='expense'){r.exp+=t.amt;r.cat[t.cat]=(r.cat[t.cat]||0)+t.amt}
- else if(t.type=='debtpay'&&t.int){r.exp+=t.int;r.cat['Debt Payments']=(r.cat['Debt Payments']||0)+t.int}
+ else if(t.type=='debtpay'){r.pay+=t.amt;if(t.int){r.exp+=t.int;r.cat['Interest charges']=(r.cat['Interest charges']||0)+t.int}}
  else if(t.type=='transfer'&&t.goal)r.sv+=t.amt});return r}
 const addM=(m,n)=>{let d=new Date(+m.slice(0,4),+m.slice(5)-1+n,1);return iso(d).slice(0,7)};
-const budget=()=>S.set.total||sum(Object.values(S.bud),x=>x);
+const budget=()=>S.set.total||sum(Object.entries(S.bud).filter(([k])=>k!='Debt Payments'),x=>x[1]),catAmt=(r,k)=>k=='Debt Payments'?r.pay:(r.cat[k]||0);
 function addF(s,f){let d=D(s);if(f=='weekly')d.setDate(d.getDate()+7);else if(f=='biweekly')d.setDate(d.getDate()+14);else{let n={monthly:1,quarterly:3,annual:12}[f],day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return iso(d)}
 function paydays(n){let o=[],t=new Date(),e=new Date();e.setDate(e.getDate()+n);for(let i=0;i<4;i++){let d=new Date(t.getFullYear(),t.getMonth()+i,1);[S.set.p1,S.set.p2].forEach(p=>{let L=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),x=new Date(d.getFullYear(),d.getMonth(),p==0?L:Math.min(p,L),12);if(x>=new Date(today()+'T00:00')&&x<=e)o.push(iso(x))})}return o.sort()}
 function sim(ord,ex){let d=S.debts.map(x=>({id:x.id,b:db(x),r:x.rate/1200,m:x.min})).filter(x=>x.b>0);if(!d.length)return{n:0,i:0,per:{},ok:1};d.sort(ord);let n=0,I=0,per={};
@@ -106,7 +106,7 @@ function coach(){let c=cm_(),m=mo(c),W=[],M=[],P=[],dd=debt(),st=S.set.strat,ms=
  let td=m.cat['Restaurants & Takeout']||0;if(m.exp>0&&td/m.exp>.2)M.push(`Takeout is ${Math.round(td/m.exp*100)}% of spending. Cutting a quarter of it would free about ${fmt(td/4)} a month.`);
  let od=S.bills.filter(b=>b.next<today()).length;if(od)M.push(`${od} bill${od>1?'s are':' is'} overdue. Catching up on these first helps you avoid late fees.`);
  let dm=[1,2,3,4,5,6].map(i=>addM(c,-i)).filter(x=>S.tx.some(t=>t.date.startsWith(x))),need=sum(upcoming(30).filter(x=>x.a),x=>x.a);
- S.cats.forEach((k,i)=>{let b=S.bud[k]||0,lp=S.set.lump[k],sp=dm.map(x=>mo(x).cat[k]||0),z=sp.filter(v=>v==0).length;
+ S.cats.forEach((k,i)=>{if(k=='Debt Payments')return;let b=S.bud[k]||0,lp=S.set.lump[k],sp=dm.map(x=>mo(x).cat[k]||0),z=sp.filter(v=>v==0).length;
   if(!lp&&dm.length>=4&&z>=2&&sp.some(v=>v>0))M.push({t:`${k} looks irregular: it was $0 in ${z} of the last ${dm.length} months. Marking it irregular tells STACK to treat unused budget there as money set aside for the next cost, not savings to cut.`,b:[['Mark as irregular',`S.set.lump[S.cats[${i}]]=1;save();render()`]]});
   let l3=[1,2,3].map(j=>addM(c,-j));if(!b||!l3.every(x=>S.tx.some(t=>t.date.startsWith(x))))return;let s3=l3.map(x=>mo(x).cat[k]||0);
   if(lp){let u=sum(s3,v=>Math.max(0,b-v));if(u>0)M.push(`${k} (irregular): ${fmt(u)} of unused budget is set aside over the last 3 months. Keep it for when the next cost arrives.`)}
