@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),
 esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
 iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),
-today=()=>iso(new Date()),D=s=>new Date(s+'T12:00:00'),cm_=()=>today().slice(0,7),
+today=()=>iso(new Date()),D=s=>new Date(s+'T12:00:00'),fd=(s,wd)=>{if(!s)return'';let d=D(s);return d.toLocaleDateString('en-CA',{...(wd?{weekday:'short'}:{}),month:'short',day:'numeric',...(Math.abs(d-new Date())>300*864e5?{year:'numeric'}:{})})},cm_=()=>today().slice(0,7),
 fmt=n=>S.set.priv?'$•••':new Intl.NumberFormat('en-CA',{style:'currency',currency:S.set.cur||'CAD'}).format(n||0),
 bar=(p,c)=>`<div class=bar><i style="width:${Math.max(0,Math.min(100,p))}%;${c?'background:'+c:''}"></i></div>`,
 col=p=>p>=100?'var(--r)':p>=75?'var(--y)':'var(--g)',pc=(a,b)=>b>0?a/b*100:0;
@@ -72,7 +72,7 @@ function dash(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),h=health(),H=S.set.hide
  sav:`<div class=card><h2>Savings & goals</h2><div class=v>${fmt(sav())}</div><div class="sm mut">Saved this month: ${fmt(m.sv)}</div>${bar(pc(sg.c,sg.t))}<div class="sm mut">${S.goals.length?`${Math.round(pc(sg.c,sg.t))}% of ${fmt(sg.t)} across ${S.goals.length} goal(s)`:'Create a goal to start tracking.'}</div></div>`,
  debt:`<div class=card><h2>Debt-free progress</h2><div class=v>${Math.round(paid)}%</div>${bar(paid)}<div class="sm mut">${S.debts.length?`${fmt(dd)} left of ${fmt(orig)}`:'No debts added.'}</div></div>`,
  health:`<div class=card><h2>Financial health</h2><div class=row><div class=ring style="background:conic-gradient(var(--g) ${h.tot}%,var(--c2) 0)"><span>${h.tot}</span></div><div class=sm><div>Savings rate: ${h.s}/40</div><div>Budget: ${h.b}/30</div><div>Debt load: ${h.d}/30</div></div></div></div>`,
- up:`<div class=card><h2>Coming up</h2>${upcoming(30).slice(0,5).map(u=>`<div class="li sm"><span class=f>${esc(u.n)}</span><span class=mut>${u.d.slice(5)}</span><span>${u.a?fmt(u.a):''}</span></div>`).join('')||'<p class=mut>Nothing scheduled.</p>'}</div>`,
+ up:`<div class=card><h2>Coming up</h2>${upcoming(30).slice(0,5).map(u=>`<div class="li sm"><span class=f>${esc(u.n)}</span><span class=mut>${fd(u.d)}</span><span>${u.a?fmt(u.a):''}</span></div>`).join('')||'<p class=mut>Nothing scheduled.</p>'}</div>`,
  recent:recentW()};
  return head('Overview',new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'}),`<button class="btn gh s" onclick="S.set.priv=!S.set.priv;save();render()">${S.set.priv?'Show':'Hide'} amounts</button><button class="btn gh s" onclick=checkin()>✓ Daily check-in</button><button class="btn gh s" onclick=custom()>Customize</button>`)+setup()+
  `<div class=row style="margin-bottom:16px"><button class="btn s" onclick="txForm('income')">+ Income</button><button class="btn s" onclick="txForm('expense')">+ Expense</button><button class="btn s" onclick="txForm('debtpay')">Debt payment</button><button class="btn s" onclick="txForm('transfer')">Transfer</button><button class="btn s" onclick="txForm('transfer',0,{goal:S.goals[0]?.id})">Add savings</button><button class="btn s" onclick="goalForm()">New goal</button></div>
@@ -93,13 +93,13 @@ function coach(){let c=cm_(),m=mo(c),W=[],M=[],P=[],dd=debt(),st=S.set.strat,ms=
  if(m.inc>0&&m.inc>m.exp)W.push(`You are spending less than you earn this month, with ${fmt(m.inc-m.exp)} to spare.`);
  if(S.tx.length&&!W.length)W.push('You are tracking your money, the step most people skip.');
  let a=SIM(st);if(dd>0&&a.ok&&S.debts.some(d=>d.min>0)){let x=new Date();x.setMonth(x.getMonth()+a.n);P.push(`At your current plan you could be debt-free by ${x.toLocaleString('en',{month:'long',year:'numeric'})}.`)}
- let d90=iso(new Date(Date.now()-90*864e5));S.goals.forEach(g=>{let cu=gcur(g),rate=sum(S.tx.filter(t=>t.goal==g.id&&t.type=='transfer'&&t.date>=d90),t=>t.amt)/3;if(cu<g.target&&rate>0){let n=Math.ceil((g.target-cu)/rate);if(n<240)P.push(`${g.name} is about ${n} month${n>1?'s':''} away at your recent pace of ${fmt(rate)}/month.`)}});
+ let d90=iso(new Date(Date.now()-90*864e5));S.goals.forEach(g=>{let cu=gcur(g),rate=sum(S.tx.filter(t=>t.goal==g.id&&t.type=='transfer'&&t.date>=d90),t=>t.amt)/3;if(cu<g.target&&rate>0){let n=Math.ceil((g.target-cu)/rate);if(n<=24)P.push(`${g.name} is about ${n} month${n>1?'s':''} away at your recent pace of ${fmt(rate)}/month.`);else{let k=12,need=Math.ceil((g.target-cu)/k/5)*5;P.push(`${g.name} is growing. About ${fmt(need)} a month would finish it within a year.`)}}});
  if(!S.tx.length)M.push('Start by setting your account balances in Settings, then log your next expense or paycheque. A few days of entries is enough for STACK to start finding patterns.');
  if(dd>0&&a.ok){let b=sim(st=='snowball'?SNOW:AVAL,ex+50);if(b.ok&&a.n>b.n)M.push(`An extra $50 a month toward debt would clear it ${a.n-b.n} month${a.n-b.n>1?'s':''} sooner and save about ${fmt(a.i-b.i)} in interest.`)}
- let hi=S.debts.filter(d=>db(d)>0).sort((x,y)=>y.rate-x.rate)[0];if(hi&&hi.rate>=15)M.push(`${hi.name} (${hi.rate}%) costs about ${fmt(db(hi)*hi.rate/1200)} a month in interest. Extra payments here save the most.`);
- S.debts.forEach(d=>{let b=db(d);if(b>0&&d.min>0&&d.min<=b*d.rate/1200)M.push(`The minimum on ${d.name} barely covers interest. Even a small extra payment makes it start shrinking.`);if(d.limit&&b/d.limit>.3)M.push(`${d.name} is at ${Math.round(b/d.limit*100)}% of its limit. Getting under 30% usually helps your credit score.`)});
- let ef=S.goals.find(g=>/emergency/i.test(g.name));if(!ef&&avg>0)M.push(`Create an emergency fund goal. One month of your expenses (about ${fmt(avg)}) is a strong first target, then build toward three.`);else if(ef&&gcur(ef)<ef.target)M.push(`Your emergency fund is ${Math.round(pc(gcur(ef),ef.target))}% there. Small steady transfers right after payday keep it growing.`);
- if(m.inc>0&&(m.inc-m.exp)/m.inc<.1)M.push(`Try paying yourself first: moving 5% of income (about ${fmt(m.inc*.05)} a month) to savings right after payday.`);
+ 
+ S.debts.forEach(d=>{let b=db(d);if(b>0&&d.min>0&&d.min<=b*d.rate/1200)M.push(`The minimum on ${d.name} barely covers interest. Even a small extra payment makes it start shrinking.`);});
+ 
+ 
  if(!budget()&&m.exp>0)M.push('Set a monthly budget so STACK can warn you before you overspend, not after.');
  let ov=S.cats.filter(k=>S.bud[k]&&(m.cat[k]||0)>S.bud[k]).sort((x,y)=>(m.cat[y]-S.bud[y])-(m.cat[x]-S.bud[x]))[0];if(ov)M.push(`${ov} is ${fmt(m.cat[ov]-S.bud[ov])} over budget. A small trim here makes the biggest difference.`);
  let sb=m.cat['Subscriptions']||0;if(sb>=50)M.push(`Subscriptions come to ${fmt(sb)} this month. A quick review often finds something you no longer use.`);
