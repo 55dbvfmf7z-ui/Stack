@@ -16,7 +16,7 @@ function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.fil
  let ex=+o.extra||0,yrm=sum(S.yearly,x=>x.amt*x.n/12);P.forEach(p=>{if(ex)ev.push({d:p.pay,n:'Extra debt payment',a:-ex/2,k:'debt'});if(yrm>0)ev.push({d:p.pay,n:'Set aside for irregular costs',a:-yrm/2,k:'save'})});
  // everyday spending per month: budget (or 3-month average) minus what bills already cover
  let c=cm_(),l3=[1,2,3].map(i=>addM(c,-i)),bm={};S.bills.forEach(b=>{let f={weekly:52/12,biweekly:26/12,monthly:1,quarterly:1/3,annual:1/12}[b.freq]||0;bm[b.cat]=(bm[b.cat]||0)+b.amt*f});S.yearly.forEach(x=>bm[x.cat]=(bm[x.cat]||0)+x.amt*x.n/12);
- let cats=S.cats.filter(k=>k!='Debt Payments'),mv=k=>Math.max(0,(S.bud[k]>0?S.bud[k]:sum(l3,x=>mo(x).cat[k]||0)/3)-(bm[k]||0)),mon=sum(cats,mv),spent=sum(cats,k=>Math.max(0,(mo(c).cat[k]||0)-(bm[k]||0))),
+ let cats=S.cats.filter(k=>k!='Debt Payments'&&k!='Interest charges'),mv=k=>Math.max(0,(S.bud[k]>0?S.bud[k]:sum(l3,x=>mo(x).cat[k]||0)/3)-(bm[k]||0)),mon=sum(cats,mv),spent=sum(cats,k=>Math.max(0,(mo(c).cat[k]||0)-(bm[k]||0))),
   T=D(t),leftNow=Math.max(0,mon-spent),dLeft=dim(T.getFullYear(),T.getMonth())-T.getDate()+1,daily=d=>{let x=D(d);return x.getMonth()==T.getMonth()&&x.getFullYear()==T.getFullYear()?leftNow/dLeft:mon/dim(x.getFullYear(),x.getMonth())};
  ev.sort((x,y)=>x.d.localeCompare(y.d)||(y.a-x.a));
  let nextPay=P[0]&&P[0].pay,bal=cash(),bal2=bal,ser=[],i=0,vs=0;
