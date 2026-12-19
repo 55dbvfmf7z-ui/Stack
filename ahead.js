@@ -8,7 +8,7 @@ function ahPay(p,h){let P=pp(),t=today();
  let fs=p.a>t?p.a:addD(t,1),ex=h>40&&fs<=p.b?(h-40)/5*wdays(fs,p.b):0,q=perPay(p,ex);
  return{net:Math.max(0,q.net),how:`${q.wd} weekdays × 8 h${q.oth?`, +${q.oth} h overtime`:''}${q.off?`, −${q.off} h off`:''}${ex?`, +${+ex.toFixed(1)} h what-if overtime`:''}`}}
 function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.filter(a=>a.type=='cash').map(a=>a.id);
- const P=ahPeriods(t,end).filter(p=>!(p.pay==t&&S.tx.some(x=>x.type=='income'&&x.date==t)));
+ const P=ahPeriods(t,end).filter(p=>!received(p.pay,perPay(p).net));
  P.forEach(p=>{let q=ahPay(p,o.hrs);ev.push({d:p.pay,n:'Payday',a:q.net,k:'pay',how:q.how,p})});
  S.bills.forEach(b=>{if(b.acct&&!cashIds.includes(b.acct))return;let d=b.next;if(d<t){ev.push({d:t,n:b.name+' (overdue)',a:-b.amt,k:'bill'});if(b.freq=='one-time')return;while(d<t)d=addF(d,b.freq)}
   if(b.freq=='one-time'){if(d<=end)ev.push({d,n:b.name,a:-b.amt,k:'bill'});return}for(let i=0;i<60&&d<=end;i++){ev.push({d,n:b.name,a:-b.amt,k:'bill'});d=addF(d,b.freq)}});
