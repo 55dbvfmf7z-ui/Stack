@@ -15,7 +15,7 @@ const greet=()=>{let h=new Date().getHours();return(h<5?'Good evening':h<12?'Goo
 function home(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),orig=sum(S.debts,d=>d.orig),paid=orig>0?pc(orig-dd,orig):0,
  more=S.set.more,full=dash(),wi=full.lastIndexOf('<div class="grid g2">'),widgets=wi<0?'':full.slice(wi),rsp=typeof R=='function'&&R().on?rspBal():0,nx=null,
  ef=S.goals.find(g=>/emergency/i.test(g.name)),sim_=S.debts.some(d=>db(d)>0)?SIM(S.set.strat):null,dfd=sim_&&sim_.ok?(()=>{let x=new Date();x.setMonth(x.getMonth()+sim_.n);return x.toLocaleDateString('en-CA',{month:'short',year:'numeric'})})():'',
- P=pp(),per=(()=>{let n=new Date(),y=n.getFullYear(),mo_=n.getMonth(),p1=+S.set.pe||15;return n.getDate()<=p1?[iso(new Date(y,mo_,1)),iso(new Date(y,mo_,p1))]:[iso(new Date(y,mo_,p1+1)),iso(new Date(y,mo_+1,0))]})(),PR=rg(per[0],per[1]);
+ P=pp(),cp=perOf(today()),PR=perPay(cp);
  if(typeof ruList=='function'){let H=S.set.rh||[];nx=ruList().find(x=>!H.includes(x.id)&&x.st=='warn')}
  const tile=(k,v,sub,go_,w)=>`<div class="tile" onclick="${go_}"><div class=k>${k}</div><div class=v>${v}</div>${w!=null?bar(w):''}<div class="sm mut">${sub}</div></div>`;
  return `<div class="row sp homehead"><div><h1>${greet()}</h1><div class=sub>${new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})}</div></div><button class="ix eye" aria-label="${S.set.priv?'Show':'Hide'} amounts" title="${S.set.priv?'Show':'Hide'} amounts" onclick="S.set.priv=!S.set.priv;save();render()">${S.set.priv?'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.7M6.6 6.7A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2"/></svg>':'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx=12 cy=12 r=2.5 /></svg>'}</button></div>`+setup()+
@@ -24,7 +24,7 @@ function home(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),orig=sum(S.debts,d=>d.o
  ${S.debts.length?tile('Debt',fmt(dd),`${Math.round(paid)}% paid off${dfd?' · free by '+dfd:''}`,"go('debt')",paid):''}
  ${ef?tile('Emergency fund',fmt(gcur(ef)),`${Math.round(pc(gcur(ef),ef.target))}% of ${fmt(ef.target)}`,"go('goal')",pc(gcur(ef),ef.target)):tile('Emergency fund','Not started','Tap to create the goal',"goalForm()")}
  ${B?tile('Budget left',fmt(B-m.exp),`of ${fmt(B)} this month`,"go('bud')",pc(m.exp,B)):''}
- ${P.r?tile('This pay period',PR.h.toFixed(1)+' h',`logged ${D(per[0]).getDate()}–${D(per[1]).getDate()} · <a onclick="event.stopPropagation();shiftForm()">+ shift</a>`,"go('hrs')"):''}
+ ${P.r?tile('This paycheque',fmt(PR.net),`${+PR.h.toFixed(2)} h · pays ${fd(cp.pay)}${PR.adj?'':' · <a onclick="event.stopPropagation();go(\'hrs\')">add overtime</a>'}`,"go('hrs')"):''}
  </div>
  ${nx?`<div class="card next" onclick="go('ins')"><div class=k>Next step</div><b>${esc(nx.name)}</b><div class=sm style="margin-top:4px">${nx.line}</div><div class="sm lnk">See all money rules →</div></div>`:S.tx.length?'<div class="card sm next">Every money rule that applies to you is on track. Nice work.</div>':''}
  <button class="btn gh s" style="margin:4px 0 14px" onclick="S.set.more=!S.set.more;save();render()">${more?'Show less':'More numbers and charts'}</button>
