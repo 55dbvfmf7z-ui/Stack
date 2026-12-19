@@ -1,9 +1,8 @@
 // ---- pay model: every weekday in a pay period is 8 hours; each period can be adjusted (+ overtime, − unpaid time off)
 const pdd=(s,n)=>{let d=D(s);d.setDate(d.getDate()+n);return iso(d)},
 wdays=(a,b)=>{let n=0;for(let d=D(a);iso(d)<=b;d.setDate(d.getDate()+1)){let w=d.getDay();if(w>0&&w<6)n++}return n},XH=()=>S.xh??={};
-function perOf(d){let x=D(d),y=x.getFullYear(),m=x.getMonth(),pe=+S.set.pe||15,L=new Date(y,m+1,0).getDate(),p1=+S.set.p1||20,p2=+S.set.p2;
- return x.getDate()<=pe?{a:iso(new Date(y,m,1)),b:iso(new Date(y,m,Math.min(pe,L))),pay:iso(new Date(y,m,Math.min(p1,L)))}
-  :{a:iso(new Date(y,m,pe+1)),b:iso(new Date(y,m,L)),pay:p2==0?iso(new Date(y,m+2,0)):iso(new Date(y,m+1,Math.min(p2,new Date(y,m+2,0).getDate())))}}
+function payAfter(b){let ds=[+S.set.p1||20,+S.set.p2||0].filter((v,i,a)=>a.indexOf(v)==i);for(let k=0;k<70;k++){let x=D(pdd(b,k)),L=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();if(ds.some(v=>v==0?x.getDate()==L:x.getDate()==Math.min(v,L)))return iso(x)}return pdd(b,5)}
+function perOf(d){let x=D(d),y=x.getFullYear(),m=x.getMonth(),pe=+S.set.pe||15,L=new Date(y,m+1,0).getDate(),p=x.getDate()<=pe?{a:iso(new Date(y,m,1)),b:iso(new Date(y,m,Math.min(pe,L)))}:{a:iso(new Date(y,m,pe+1)),b:iso(new Date(y,m,L))};p.pay=payAfter(p.b);return p}
 function perPay(p,extra=0){let r=+S.set.rate||0,m1=+S.set.ot||1.5,wd=wdays(p.a,p.b),adj=+(XH()[p.a]||0),base=wd*8,reg=Math.max(0,base+Math.min(0,adj)),ot=Math.max(0,adj)+Math.max(0,extra),g=r*(reg+ot*m1),P=pp();
  return{wd,base,adj,h:reg+ot,reg,ot,g,ote:r*ot*m1,net:g*P.nf+P.fx}}
 function rg(a,b){return perPay({a,b})}
@@ -21,9 +20,9 @@ function hrsv(){let s=S.set,p=pp(),t=today(),cur=perOf(t),prev=perOf(pdd(cur.a,-
   ${p.r&&paid&&!done?`<button class="btn gh s" style="margin-top:8px" onclick="txForm('income',0,{amt:${r.net.toFixed(2)},gross:${r.g.toFixed(2)},name:'Paycheque',date:'${q.pay}'})">Record this paycheque</button>`:''}</div>`};
  return head('Pay','Every weekday counts as 8 hours. Adjust a pay period for overtime or time off.')+
  (p.r?'':'<div class=card style="margin-bottom:14px;border-color:var(--y)">Enter your hourly rate under Pay setup to see what each paycheque will be.</div>')+
- `<div class="grid g2">${card(cur,'This pay period')}${card(n1,'Next pay period')}${card(n2,'After that')}${card(prev,'Last pay period')}</div>
+ `<div class="grid g2">${card(prev,'Last pay period')}${card(cur,'This pay period')}${card(n1,'Next pay period')}${card(n2,'After that')}</div>
  <div class="grid g2"><div class=card><h2>Pay setup</h2>${inp('rate','Hourly rate')}${inp('ot','Overtime multiplier','1.5 means time and a half. Applies to hours you add.')}
- <div class=k style="margin:4px 0 6px">Pay schedule</div>${inp('pe','First pay period ends on day','The second period runs from the next day to month end.')}${inp('p1','First period is paid on day')}${inp('p2','Second period is paid on day (of next month)','0 means the last day of the month.')}
+ <div class=k style="margin:4px 0 6px">Pay schedule</div>${inp('pe','First pay period ends on day','The second period runs from the next day to month end.')}${inp('p1','Payday (day of month)')}${inp('p2','Other payday (day of month)','Each pay period is paid on the next payday after it ends. 0 means the last day of the month.')}
  <p class="sm mut" style="margin:4px 0 12px">Stat holidays fall on weekdays, so they count as paid 8-hour days. Remove hours only for unpaid time off.</p>${dedCard()}</div>
  <div>${stubCard()}</div></div>`}
 function lastPer(){let c=perOf(today()),p=perOf(pdd(c.a,-1));return[p.a,p.b]}
