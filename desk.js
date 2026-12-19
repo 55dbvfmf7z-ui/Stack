@@ -1,0 +1,7 @@
+// ---- keyboard shortcuts for laptop use
+const KEYS=[['n','Add an expense',()=>txForm('expense')],['i','Add income',()=>txForm('income')],['t','Add a transfer or card payment',()=>txForm('transfer')],['r','Add a refund',()=>txForm('refund')],
+ ['d','Record a debt payment',()=>txForm('debtpay')],['b','Check my balance',()=>chkOpen()],['/','Search transactions',()=>{go('tx');setTimeout(()=>$('#main input[placeholder=Search]')?.focus(),30)}],
+ ['1','Home',()=>go('dash')],['2','Transactions',()=>go('tx')],['3','Ahead',()=>go('ahead')],['4','Budget',()=>go('bud')],['5','Debt',()=>go('debt')],['6','Pay',()=>go('hrs')],['?','Show this list',()=>keysHelp()]];
+function keysHelp(){$('#m').innerHTML=`<div class=mb onmousedown="if(event.target==this)cm()"><div class=md><h3>Keyboard shortcuts</h3>${KEYS.map(([k,l])=>`<div class="li sm"><span class=f>${l}</span><kbd>${k}</kbd></div>`).join('')}<div class="li sm"><span class=f>Close a form or window</span><kbd>Esc</kbd></div><div class="li sm"><span class=f>Save a form</span><kbd>Enter</kbd></div><button class=btn style="margin-top:12px" onclick=cm()>Done</button></div></div>`}
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let el=document.activeElement,typing=el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable);
+ if(typing||$('#m .md')||!$('#lock').hidden)return;let k=KEYS.find(x=>x[0]==e.key);if(k){e.preventDefault();k[2]()}});
