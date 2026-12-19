@@ -8,16 +8,27 @@ render=function(){applyTheme();let g=grOf(V);LSUB[g[0]]=V;
  $('#main').innerHTML=tabs+(NAV.find(n=>n[0]==V)||NAV[0])[3]();if(V=='inc')pcalc();else if(V!='ins')badges()};
 {let st=document.createElement('style');st.textContent='@media(max-width:760px){nav{overflow-x:hidden}nav a{flex:1;min-width:0;padding:6px 2px}}';document.head.append(st)}
 // ---- calmer home
-function home(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),orig=sum(S.debts,d=>d.orig),paid=orig>0?pc(orig-dd,orig):0,ca=S.acc.filter(a=>a.type=='cash'),
- dl=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate()-new Date().getDate(),more=S.set.more,full=dash(),wi=full.lastIndexOf('<div class="grid g2">'),widgets=wi<0?'':full.slice(wi),
- rsp=typeof R=='function'&&R().on?rspBal():0,nx=null;
+const ICO={home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>',money:'<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',plan:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',debt:'<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'},
+ svg=k=>`<svg viewBox="0 0 24 24" width=22 height=22 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true>${ICO[k]}</svg>`;
+GR.forEach(g=>g[1]=svg(g[0]));
+const greet=()=>{let h=new Date().getHours();return(h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(S.set.name?', '+esc(S.set.name):'')};
+function home(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),orig=sum(S.debts,d=>d.orig),paid=orig>0?pc(orig-dd,orig):0,
+ more=S.set.more,full=dash(),wi=full.lastIndexOf('<div class="grid g2">'),widgets=wi<0?'':full.slice(wi),rsp=typeof R=='function'&&R().on?rspBal():0,nx=null,
+ ef=S.goals.find(g=>/emergency/i.test(g.name)),sim_=S.debts.some(d=>db(d)>0)?SIM(S.set.strat):null,dfd=sim_&&sim_.ok?(()=>{let x=new Date();x.setMonth(x.getMonth()+sim_.n);return x.toLocaleDateString('en-CA',{month:'short',year:'numeric'})})():'',
+ P=pp(),per=(()=>{let n=new Date(),y=n.getFullYear(),mo_=n.getMonth(),p1=+S.set.pe||15;return n.getDate()<=p1?[iso(new Date(y,mo_,1)),iso(new Date(y,mo_,p1))]:[iso(new Date(y,mo_,p1+1)),iso(new Date(y,mo_+1,0))]})(),PR=rg(per[0],per[1]);
  if(typeof ruList=='function'){let H=S.set.rh||[];nx=ruList().find(x=>!H.includes(x.id)&&x.st=='warn')}
- const big=(k,v,sub,cls='')=>`<div><div class=k>${k}</div><div class="v ${cls}" style="font-size:30px">${v}</div><div class="sm mut">${sub}</div></div>`;
- return head('Overview',new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'}),`<button class="btn gh s" onclick="S.set.priv=!S.set.priv;save();render()">${S.set.priv?'Show':'Hide'} amounts</button><button class="btn gh s" onclick=checkin()>✓ Check in</button>`)+setup()+
+ const tile=(k,v,sub,go_,w)=>`<div class="tile" onclick="${go_}"><div class=k>${k}</div><div class=v>${v}</div>${w!=null?bar(w):''}<div class="sm mut">${sub}</div></div>`;
+ return `<div class="row sp homehead"><div><h1>${greet()}</h1><div class=sub>${new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})}</div></div><button class="ix eye" aria-label="${S.set.priv?'Show':'Hide'} amounts" title="${S.set.priv?'Show':'Hide'} amounts" onclick="S.set.priv=!S.set.priv;save();render()">${S.set.priv?'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.7M6.6 6.7A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2"/></svg>':'<svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.8><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx=12 cy=12 r=2.5 /></svg>'}</button></div>`+setup()+
  `${typeof ahMoney=='function'?ahMoney(1):''}
- ${nx?`<div class=card style="margin-bottom:14px;cursor:pointer" onclick="go('ins')"><div class=k>Next step</div><b>${esc(nx.name)}</b><div class=sm style="margin-top:4px">${nx.line}</div><div class=sm style="margin-top:6px;color:var(--g)">See all money rules →</div></div>`:S.tx.length?'<div class="card sm" style="margin-bottom:14px">Every money rule that applies to you is on track. Nice work.</div>':''}
- <button class="btn gh s" style="margin-bottom:14px" onclick="S.set.more=!S.set.more;save();render()">${more?'Show less':'See more'}</button>
- ${more?`<div class="grid st">${[['Total savings',fmt(sav())],['Net worth',fmt(cash()+sav()-dd+rsp),cash()+sav()-dd+rsp<0?'neg':'pos'],['Income this month',fmt(m.inc)],['Spent this month',fmt(m.exp)],...(rsp?[['RSP balance',fmt(rsp)]]:[])].map(([k,v,cl])=>`<div class=card><div class=k>${k}</div><div class="v ${cl||''}">${v}</div></div>`).join('')}</div>${widgets}<div style="margin-top:10px"><button class="btn gh s" onclick=custom()>Choose widgets</button></div>`:''}`}
+ <div class="tiles">
+ ${S.debts.length?tile('Debt',fmt(dd),`${Math.round(paid)}% paid off${dfd?' · free by '+dfd:''}`,"go('debt')",paid):''}
+ ${ef?tile('Emergency fund',fmt(gcur(ef)),`${Math.round(pc(gcur(ef),ef.target))}% of ${fmt(ef.target)}`,"go('goal')",pc(gcur(ef),ef.target)):tile('Emergency fund','Not started','Tap to create the goal',"goalForm()")}
+ ${B?tile('Budget left',fmt(B-m.exp),`of ${fmt(B)} this month`,"go('bud')",pc(m.exp,B)):''}
+ ${P.r?tile('This pay period',PR.h.toFixed(1)+' h',`logged ${D(per[0]).getDate()}–${D(per[1]).getDate()} · <a onclick="event.stopPropagation();shiftForm()">+ shift</a>`,"go('hrs')"):''}
+ </div>
+ ${nx?`<div class="card next" onclick="go('ins')"><div class=k>Next step</div><b>${esc(nx.name)}</b><div class=sm style="margin-top:4px">${nx.line}</div><div class="sm lnk">See all money rules →</div></div>`:S.tx.length?'<div class="card sm next">Every money rule that applies to you is on track. Nice work.</div>':''}
+ <button class="btn gh s" style="margin:4px 0 14px" onclick="S.set.more=!S.set.more;save();render()">${more?'Show less':'More numbers and charts'}</button>
+ ${more?`<div class="grid st">${[['Savings',fmt(sav())],['Net worth',fmt(cash()+sav()-dd+rsp),cash()+sav()-dd+rsp<0?'neg':'pos'],['Income this month',fmt(m.inc)],['Spent this month',fmt(m.exp)],...(rsp?[['RSP balance',fmt(rsp)]]:[])].map(([k,v,cl])=>`<div class=card><div class=k>${k}</div><div class="v ${cl||''}">${v}</div></div>`).join('')}</div>${widgets}<div style="margin-top:10px"><button class="btn gh s" onclick=custom()>Choose widgets</button></div>`:''}`}
 NAV[0][3]=home;
 // ---- one "Check my balance" screen
 function chkOpen(tid){let oa=S.acc.map(a=>['a:'+a.id,a.name]).concat(S.debts.map(d=>['d:'+d.id,d.name+' (card/loan)']));tid=tid||'a:'+S.acc[0].id;
