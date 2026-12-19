@@ -28,17 +28,40 @@ function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.fil
   minM=sum(S.debts.filter(x=>db(x)>0&&x.min>0&&!S.bills.some(b=>b.name.toLowerCase().includes(x.name.toLowerCase()))),x=>x.min),
   surplus=payM-billM-minM-mon-yrm;
  return{o,t,end,ev,ser,low,safe,short,P,mon,leftNow,vs,nextPay:P[0]&&P[0].pay,yrm,needBills:nb,needVar:nv,payM,billM,minM,surplus}}
-function ahChart(r){let W=640,H=260,pl=8,pr=8,pt=22,pb=34,S_=r.ser,vals=S_.map(s=>s.bal).concat([0,r.o.cush]),mx=Math.max(...vals),mn=Math.min(...vals),sp=mx-mn||1,
- x=i=>pl+i*(W-pl-pr)/Math.max(1,S_.length-1),y=v=>pt+(mx-v)*(H-pt-pb)/sp,pts=S_.map((s,i)=>x(i).toFixed(1)+','+y(s.bal).toFixed(1)).join(' '),li=S_.indexOf(r.low),
- pays=r.ev.filter(e=>e.k=='pay').map(e=>S_.findIndex(s=>s.d==e.d)).filter(i=>i>=0);
- return`<svg viewBox="0 0 ${W} ${H}" width=100% style="display:block;overflow:visible" role=img aria-label="Projected balance">
- <line x1=${pl} x2=${W-pr} y1=${y(0)} y2=${y(0)} style="stroke:var(--line)"/><line x1=${pl} x2=${W-pr} y1=${y(r.o.cush)} y2=${y(r.o.cush)} style="stroke:var(--y)" stroke-dasharray="4 4" opacity=".7"/>
- ${pays.map(i=>`<line x1=${x(i)} x2=${x(i)} y1=${pt} y2=${H-pb} style="stroke:var(--g)" opacity=".25"/>`).join('')}
- <polyline points="${pts}" fill=none style="stroke:var(--g)" stroke-width=3 stroke-linejoin=round />
- <circle cx=${x(li)} cy=${y(r.low.bal)} r=7 style="fill:${r.low.bal<r.o.cush?'var(--r)':'var(--g)'}"/>
- <text x=${Math.min(W-pr-4,Math.max(pl+4,x(li)))} y=${Math.min(H-pb-8,y(r.low.bal)+26)} style="fill:var(--tx)" font-size=21 font-weight=600 text-anchor="${x(li)>W*.7?'end':x(li)<W*.3?'start':'middle'}">Low ${fmt(r.low.bal)} · ${fd(r.low.d)}</text>
- <text x=${pl} y=${H-6} style="fill:var(--mut)" font-size=18>Today</text><text x=${W-pr} y=${H-6} style="fill:var(--mut)" font-size=18 text-anchor=end>${fd(r.end)}</text>
- <text x=${W-pr} y=${y(r.o.cush)-6} style="fill:var(--mut)" font-size=18 text-anchor=end>cushion ${fmt(r.o.cush)}</text></svg>`}
+// ---- interactive projected-balance chart (drawn at real size, hover/tap/arrow keys for details)
+let AHR=null,AHI=-1;
+function ahChart(r){AHR=r;setTimeout(ahDraw,0);return`<div id=ahc class=ahc tabindex=0 aria-label="Projected balance chart. Use left and right arrow keys to step through days." onkeydown="ahKey(event)"></div><div class="ahleg sm mut"><span><i class=lg-line></i>Balance</span><span><i class=lg-cush></i>Cushion ${fmt(r.o.cush)}</span><span><i class=lg-pay></i>Payday</span><span><i class=lg-bill></i>Bill or payment</span></div>`}
+function ahDays(r){let prev=cash();return r.ser.map(s=>{let ev=r.ev.filter(e=>e.d==s.d),v=Math.max(0,prev+sum(ev,e=>e.a)-s.bal);prev=s.bal;return{...s,ev,v}})}
+function ahNice(mn,mx,n){let sp=(mx-mn)||1,st=Math.pow(10,Math.floor(Math.log10(sp/n))),e=sp/n/st;st*=e<1.5?1:e<3?2:e<7?5:10;return{lo:Math.floor(mn/st)*st,hi:Math.ceil(mx/st)*st,st}}
+function ahDraw(){let el=$('#ahc');if(!el||!AHR)return;let r=AHR,Dd=ahDays(r),W=Math.max(280,el.clientWidth),sm=W<520,H=sm?250:330,pl=sm?50:64,pr=14,pt=26,pb=30,
+ vals=Dd.map(d=>d.bal).concat([0,r.o.cush]),nc=ahNice(Math.min(...vals),Math.max(...vals),sm?4:6),lo=nc.lo,hi=nc.hi,
+ X=i=>pl+i*(W-pl-pr)/Math.max(1,Dd.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/((hi-lo)||1),k$=v=>{let a=Math.abs(v),t=a>=1e4?(a/1e3).toFixed(0)+'k':a>=1e3?(a/1e3).toFixed(1).replace(/\.0$/,'')+'k':a.toFixed(0);return(v<0?'−$':'$')+t},
+ pts=Dd.map((d,i)=>X(i).toFixed(1)+','+Y(d.bal).toFixed(1)).join(' '),li=Dd.indexOf(Dd.reduce((m,d)=>d.bal<m.bal?d:m,Dd[0])),step=Math.max(7,Math.ceil(Dd.length*62/(W-pl-pr)/7)*7),g='',x='',mk='';
+ for(let v=lo;v<=hi+1e-9;v+=nc.st)g+=`<line x1=${pl} x2=${W-pr} y1=${Y(v)} y2=${Y(v)} class=gl /><text x=${pl-8} y=${Y(v)+4} class=yl text-anchor=end>${k$(v)}</text>`;
+ Dd.forEach((d,i)=>{if(i%step==0||(i==Dd.length-1&&i%step>=step*.6))x+=`<text x=${X(i)} y=${H-8} class=xl text-anchor=${i==0?'start':i==Dd.length-1?'end':'middle'}>${i==0?'Today':fd(d.d)}</text>`;
+  if(d.ev.some(e=>e.k=='pay'))mk+=`<line x1=${X(i)} x2=${X(i)} y1=${pt-6} y2=${H-pb} class=pl /><text x=${X(i)} y=${pt-10} class=pt text-anchor=middle>Payday</text><circle cx=${X(i)} cy=${Y(d.bal)} r=5 class=mp />`;
+  else if(d.ev.some(e=>e.a<0))mk+=`<circle cx=${X(i)} cy=${Y(d.bal)} r=${sm?3.5:4} class=mb2 />`});
+ let low=Dd[li],lx=X(li),ly=Y(low.bal),lowBad=low.bal<r.o.cush;
+ el.innerHTML=`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" role=img aria-label="Projected balance">
+ <defs><linearGradient id=ahg x1=0 y1=0 x2=0 y2=1><stop offset=0 style="stop-color:var(--g);stop-opacity:.28"/><stop offset=1 style="stop-color:var(--g);stop-opacity:0"/></linearGradient>
+ <clipPath id=ahlow><rect x=0 y=${Y(r.o.cush)} width=${W} height=${H} /></clipPath></defs>
+ ${g}${0>=lo&&0<=hi?`<line x1=${pl} x2=${W-pr} y1=${Y(0)} y2=${Y(0)} class=zl />`:''}
+ <polygon points="${X(0)},${H-pb} ${pts} ${X(Dd.length-1)},${H-pb}" style="fill:url(#ahg)"/>
+ <line x1=${pl} x2=${W-pr} y1=${Y(r.o.cush)} y2=${Y(r.o.cush)} class=cl />
+ ${mk}<polyline points="${pts}" class=ln /><polyline points="${pts}" class="ln bad" clip-path="url(#ahlow)"/>
+ <circle cx=${lx} cy=${ly} r=6 class="${lowBad?'mlb':'ml'}"/><text x=${Math.min(W-pr-4,Math.max(pl+4,lx))} y=${Math.min(H-pb-8,ly+22)} class=lt text-anchor=${lx>W*.7?'end':lx<W*.3?'start':'middle'}>Low ${fmt(low.bal)} · ${fd(low.d)}</text>
+ ${x}<line id=ahx x1=0 x2=0 y1=${pt} y2=${H-pb} class=xh style="display:none"/><circle id=ahd r=6 class=hd style="display:none"/>
+ <rect x=${pl} y=0 width=${W-pl-pr} height=${H} fill=transparent style="cursor:crosshair;touch-action:pan-y" onpointermove="ahHover(event)" onpointerdown="ahHover(event)" onpointerleave="ahHide()"/></svg><div id=aht class=aht hidden></div>`;
+ el._m={Dd,X,Y,W,H,pl,pr};if(AHI>=0)ahShow(Math.min(AHI,Dd.length-1))}
+function ahHover(e){let el=$('#ahc'),m=el&&el._m;if(!m)return;let b=el.getBoundingClientRect(),px=e.clientX-b.left,i=Math.round((px-m.pl)/((m.W-m.pl-m.pr)/Math.max(1,m.Dd.length-1)));ahShow(Math.max(0,Math.min(m.Dd.length-1,i)))}
+function ahShow(i){let el=$('#ahc'),m=el._m,d=m.Dd[i],x=m.X(i),y=m.Y(d.bal),t=$('#aht'),xh=$('#ahx'),dot=$('#ahd'),o=AHR.o;AHI=i;
+ xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.style.display='';dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.style.display='';
+ let rows=d.ev.map(e=>`<div class=tr><span>${e.k=='pay'?'💰 ':''}${esc(e.n)}</span><b class="${e.a>0?'pos':''}">${e.a>0?'+':'−'}${fmt(Math.abs(e.a))}</b></div>`).join('')+(d.v>=.5?`<div class="tr mut"><span>Everyday spending (estimate)</span><span>−${fmt(d.v)}</span></div>`:'');
+ t.innerHTML=`<div class=th>${D(d.d).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})}</div><div class=tb><span>Projected balance</span><b class="${d.bal<o.cush?'neg':''}">${fmt(d.bal)}</b></div>${rows||'<div class="tr mut"><span>Nothing scheduled</span></div>'}${d.bal<o.cush?`<div class="tr neg">Below your ${fmt(o.cush)} cushion</div>`:''}`;
+ t.hidden=false;let tw=t.offsetWidth,th=t.offsetHeight,lx=x+14+tw>m.W?x-14-tw:x+14,ty=Math.max(4,Math.min(m.H-th-4,y-th/2));t.style.left=Math.max(4,lx)+'px';t.style.top=ty+'px'}
+function ahHide(){AHI=-1;let t=$('#aht');if(t)t.hidden=true;['#ahx','#ahd'].forEach(s=>{let e=$(s);if(e)e.style.display='none'})}
+function ahKey(e){let m=$('#ahc')?._m;if(!m)return;if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();e.stopPropagation();ahShow(Math.max(0,Math.min(m.Dd.length-1,(AHI<0?0:AHI+(e.key=='ArrowRight'?1:-1)))))}else if(e.key=='Escape')ahHide()}
+{let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#ahc'))ahDraw()},120)})}
 function ahTarget(){let L=S.debts.filter(d=>db(d)>0);if(!L.length)return null;return L.sort(S.set.strat=='snowball'?(a,b)=>db(a)-db(b):(a,b)=>b.rate-a.rate)[0]}
 function ahMoney(home){let r=ahRun(),o=r.o,pd=d=>D(d).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}),have=cash(),need=r.needBills+r.needVar,np=r.nextPay,
  ex=Math.max(0,r.low.bal-o.cush),held=Math.max(0,have-need-o.cush-ex),tg=ahTarget(),sp=r.surplus,ca=S.acc.filter(a=>a.type=='cash'),
@@ -60,7 +83,7 @@ function aheadv(){let r=ahRun(),o=r.o,P=pp(),pd=d=>D(d).toLocaleDateString('en-C
  return head('Ahead',`Your cash over the next ${o.days} days`)+
  ahMoney(0)+`${ok?'':`<div class=card style="margin-bottom:14px"><b>Ways to cover it</b><div class=sm style="margin-top:6px">${[sv>=o.cush-r.low.bal?`Move ${fmt(o.cush-r.low.bal)} from savings before ${pd(sh.d)} (you have ${fmt(sv)}).`:'',(bb=>bb?`Ask to move ${esc(bb.n)} (due ${pd(bb.d)}) to just after a payday.`:'')(r.ev.find(e=>e.k=='bill'&&e.d<=r.low.d&&e.d>=addD(sh.d,-3))),P.r&&o.hrs<55?`Working ${Math.min(55,o.hrs+5)} h/week instead of ${o.hrs} would add about ${fmt(P.wk(Math.min(55,o.hrs+5))*P.nf*2-P.wk(o.hrs)*P.nf*2)} per paycheque. Try it with the hours buttons below.`:'',`Trim everyday spending by about ${fmt((o.cush-r.low.bal)/Math.max(1,(D(r.low.d)-D(r.t))/864e5+1))} a day until ${pd(r.low.d)}.`].filter(Boolean).map(x=>'• '+x).join('<br>')}</div></div>`}
  <div class=card style="margin-bottom:14px"><div class="row sp"><h2>Projected balance</h2><span class="chips">${chip('days',30,'30d')}${chip('days',45,'45d')}${chip('days',60,'60d')}${chip('days',90,'90d')}</span></div>${ahChart(r)}
- <p class="sm mut" style="margin-top:8px">Green lines are paydays. Includes everyday spending of about ${fmt(r.mon)} a month (${fmt(r.leftNow)} left for this month), based on your budget${Object.keys(S.bud).length?'':' or recent average'}, minus what bills already cover. Card purchases count when you pay the card.</p></div>
+ <p class="sm mut" style="margin-top:8px">Hover over the chart (or tap it on your phone) to see what is expected on any day. Includes everyday spending of about ${fmt(r.mon)} a month (${fmt(r.leftNow)} left for this month), based on your budget${Object.keys(S.bud).length?'':' or recent average'}, minus what bills already cover. Card purchases count when you pay the card.</p></div>
  <div class=card style="margin-bottom:14px"><h2>Paycheque by paycheque</h2>${rows.map(p=>`<div class=li style="display:block"><div class="row sp"><b>${p.lab=='Now'?'Today to next payday':pd(p.d)+' payday'}</b><b class="${p.endBal<o.cush?'neg':''}">${fmt(p.endBal)} left</b></div><div class="sm mut">${p.lab=='Now'?`Starting with ${fmt(p.a)} in chequing`:`About ${fmt(p.a)} in (${esc(p.how)})`} · ${fmt(p.out)} in bills and payments before ${p.nx>r.end?'the end of this view':pd(p.nx)}, plus everyday spending</div></div>`).join('')}</div>
  <div class=card style="margin-bottom:14px"><h2>Coming up</h2>${r.ev.length?r.ev.map(e=>`<div class="li sm"><span class=mut style="width:56px">${fd(e.d)}</span><span class=f style="${e.k=='pay'?'color:var(--g)':''}">${esc(e.n)}</span><span class="${e.a>0?'pos':''}">${e.a>0?'+':'−'}${fmt(Math.abs(e.a))}</span><span class="mut ${e.bal<o.cush?'neg':''}" style="min-width:84px;text-align:right">${fmt(e.bal)}</span></div>`).join(''):'<p class=mut>Nothing scheduled. Add bills under Plan → Bills and debts with a due day to see them here.</p>'}<p class="sm mut" style="margin-top:6px">The last column is your projected balance after each item, including everyday spending up to that day.</p></div>
  <div class=card><h2>What if…</h2>${P.r?`<div class=k style="margin-top:6px">Hours per week</div><div class=chips>${[40,45,50,55].map(h=>chip('hrs',h,h+' h')).join('')}</div><div class="sm mut">40 h is your normal week. Anything above is a what-if for overtime you haven't added yet. To plan real overtime, add it on the Pay page.</div>`:'<p class="sm mut">Add your hourly rate under More → Pay to forecast each paycheque. For now STACK uses your recent average pay.</p>'}
