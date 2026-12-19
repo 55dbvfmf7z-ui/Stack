@@ -63,7 +63,7 @@ const delTx=id=>{let i=S.tx.findIndex(t=>t.id==id),t=S.tx[i];S.tx.splice(i,1);sa
 // ---- views
 function head(t,s,b=''){return`<div class="row sp"><div><h1>${t}</h1><div class=sub>${s}</div></div><div class=row>${b}</div></div>`}
 function dash(){let c=cm_(),m=mo(c),B=budget(),dd=debt(),h=health(),H=S.set.hide,on=k=>!H.includes(k),
- orig=sum(S.debts,d=>d.orig),paid=orig>0?pc(orig-dd,orig):0,cats=Object.entries(m.cat).sort((a,b)=>b[1]-a[1]),tot=m.exp,acc=0,
+ orig=sum(S.debts,d=>d.orig),paid=orig>0?pc(orig-dd,orig):0,cats=Object.entries(m.cat).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tot=sum(cats,x=>x[1]),acc=0,
  stops=cats.map(([k,v],i)=>{let a=acc/tot*100;acc+=v;return`${PAL[i%9]} ${a}% ${acc/tot*100}%`}).join(','),
  ms=[5,4,3,2,1,0].map(i=>addM(c,-i)),mx=Math.max(1,...ms.map(x=>Math.max(mo(x).inc,mo(x).exp))),
  sg=S.goals.reduce((a,g)=>(a.t+=g.target,a.c+=Math.min(gcur(g),g.target),a),{t:0,c:0});
