@@ -1,5 +1,5 @@
 const RU=()=>({n:50,w:30,s:20,ef:3,hs:30,dti:36,util:30,hi:8,t24:100,tfsa:0,...(S.set.rules||{})}),
-NDEF=['Housing','Groceries','Transportation','Fuel','Vehicle','Utilities','Phone & Internet','Health & Fitness','Debt Payments'],
+NDEF=['Housing','Groceries','Transportation','Fuel','Vehicle','Utilities','Phone & Internet','Health & Fitness','Interest charges','Debt Payments'],
 isNeed=k=>((S.set.nw||{})[k]??(NDEF.includes(k)?'n':'w'))=='n';
 function ruBase(){let c=cm_(),ms=[1,2,3].map(i=>addM(c,-i)).filter(x=>mo(x).inc>0),b=ms.length?sum(ms,x=>mo(x).inc)/ms.length:mo(c).inc;if(!b){let p=pp();if(p.r)b=p.exp}return b}
 function ruList(){let r=RU(),c=cm_(),pm=addM(c,-1),mm=S.tx.some(t=>t.date.startsWith(pm))?pm:c,per=mm==c?'so far this month':'last month',m=mo(mm),B=ruBase(),L=[],F=fmt,P=v=>Math.round(v)+'%';
