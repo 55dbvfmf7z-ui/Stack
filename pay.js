@@ -6,6 +6,8 @@ function perOf(d){let x=D(d),y=x.getFullYear(),m=x.getMonth(),pe=+S.set.pe||15,L
 function perX(a){let v=XH()[a];if(typeof v=='number')v=XH()[a]=v>0?{ot:v}:{off:-v};return v||{}}
 function perPay(p,extra=0){let r=+S.set.rate||0,m1=+S.set.ot||1.5,wd=wdays(p.a,p.b),x=perX(p.a),oth=+x.ot||0,off=+x.off||0,base=wd*8,reg=Math.max(0,base-off),ot=oth+Math.max(0,extra),g=r*(reg+ot*m1),P=pp();
  return{wd,base,oth,off,adj:oth||off,h:reg+ot,reg,ot,g,ote:r*ot*m1,net:g*P.nf+P.fx}}
+function received(pay,exp){let t=today(),cash=S.acc.filter(a=>a.type=='cash').map(a=>a.id),min=exp>0?exp*.4:200;
+ return S.tx.filter(x=>x.type=='income'&&cash.includes(x.acct)&&x.date<=t&&x.date>=pdd(pay,-4)&&x.date<=pdd(pay,2)&&x.amt>=min).sort((a,b)=>b.amt-a.amt)[0]||null}
 function rg(a,b){return perPay({a,b})}
 function pp(){let s=S.set,r=+s.rate||0,m1=+s.ot||1.5,d=dedSum(),nf=1+d.p/100,fx=d.f,wk=h=>r*Math.min(h,40)+r*m1*Math.max(0,h-40),floor=wk(40)*52/12*nf+fx*2;return{r,nf,fx,wk,floor,exp:floor}}
 function mpay(){let c=cm_(),A=perOf(c+'-01'),B=perOf(pdd(A.b,1)),x=perPay(A),y=perPay(B);return{g:x.g+y.g,ote:x.ote+y.ote,h:x.h+y.h,wd:x.wd+y.wd,proj:x.net+y.net}}
@@ -13,8 +15,8 @@ function payCard(){let p=pp();if(!p.r)return'';let m=mpay();return`<div class=ca
 function perAdj(a,k,v){let x={...perX(a)};v=Math.abs(+v||0);if(v)x[k]=v;else delete x[k];if(x.ot||x.off)XH()[a]=x;else delete XH()[a];save();render()}
 function hrsv(){let s=S.set,p=pp(),t=today(),cur=perOf(t),prev=perOf(pdd(cur.a,-1)),n1=perOf(pdd(cur.b,1)),n2=perOf(pdd(n1.b,1)),
  inp=(k,l,h)=>`<label>${l}<input type=number step=any value="${s[k]??''}" onchange="S.set.${k}=+this.value;save();render()">${h?`<span class=hint>${h}</span>`:''}</label>`,
- card=(q,lab)=>{let r=perPay(q),here=q.a==cur.a,paid=q.pay<=t,done=S.tx.some(x=>x.type=='income'&&Math.abs((D(x.date)-D(q.pay))/864e5)<=3&&x.amt>r.net*.5);
-  return`<div class=card style="${here?'border-color:var(--g)':''}"><div class="row sp"><div class=k>${lab}</div><span class=tag>${paid?'Paid':'Pays'} ${fd(q.pay,1)}</span></div>
+ card=(q,lab)=>{let r=perPay(q),here=q.a==cur.a,rc=received(q.pay,r.net),paid=q.pay<=t||!!rc,done=!!rc;
+  return`<div class=card style="${here?'border-color:var(--g)':''}"><div class="row sp"><div class=k>${lab}</div><span class=tag>${rc?'Paid '+fd(rc.date,1)+(rc.amt?' · '+fmt(rc.amt):''):(paid?'Paid ':'Pays ')+fd(q.pay,1)}</span></div>
   <div class=row style="align-items:baseline;gap:6px;margin-top:2px"><div class=v>${fmt(r.net)}</div><span class="sm mut">take-home</span></div>
   <div class="sm mut">${fd(q.a)}–${q.a.slice(0,7)==q.b.slice(0,7)?D(q.b).getDate():fd(q.b)} · ${r.wd} weekdays × 8 h = ${r.base} h${r.oth?` · <b style="color:var(--tx)">+${r.oth} h overtime</b>`:''}${r.off?` · <b style="color:var(--tx)">−${r.off} h off</b>`:''} · ${fmt(r.g)} gross</div>
   <div class=row style="margin-top:10px;flex-wrap:nowrap"><label style="flex:1;margin:0">Overtime hours<input type=number min=0 step=0.5 inputmode=decimal value="${r.oth||''}" placeholder="0" onchange="perAdj('${q.a}','ot',this.value)"></label><label style="flex:1;margin:0">Hours off (unpaid)<input type=number min=0 step=0.5 inputmode=decimal value="${r.off||''}" placeholder="0" onchange="perAdj('${q.a}','off',this.value)"></label></div><span class="hint sm mut">Overtime is paid at ${+S.set.ot||1.5}×. Hours off come off your regular hours.</span>
