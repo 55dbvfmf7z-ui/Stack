@@ -2,9 +2,9 @@ let CK=null;
 const ckDays=(a,b)=>Math.abs(D(a)-D(b))/864e5,ckTok=s=>String(s).toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!['the','and','pos','purchase','payment','debit','credit','visa'].includes(w)),
 ckSim=(a,b)=>{let x=ckTok(a),y=ckTok(b);return x.filter(w=>y.includes(w)).length};
 function imHist(){let hist={},cnt={};S.tx.filter(t=>t.type=='expense'&&t.cat&&!t.refund).forEach(t=>{let k=imKey(t.name);if(!k)return;cnt[k]??={};cnt[k][t.cat]=(cnt[k][t.cat]||0)+1});Object.keys(cnt).forEach(k=>hist[k]=Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1])[0][0]);return hist}
-function ckFile(el){let f=el.files[0];if(!f)return;f.text().then(x=>{el.value='';let rows=imParse(x);if(!rows)return toast('Could not find date and amount columns in that file');if(!rows.length)return toast('No transactions found in that file');
+function ckFile(el,tid){let f=el.files[0];if(!f)return;f.text().then(x=>{el.value='';let rows=imParse(x);if(!rows)return toast('Could not find date and amount columns in that file');if(!rows.length)return toast('No transactions found in that file');
  if(rows.length>1&&rows[0].date>rows[rows.length-1].date)rows.reverse();let ds=rows.map(r=>r.date).sort();
- CK={rows,flip:0,tid:'a:'+S.acc[0].id,file:f.name,from:ds[0],to:ds[ds.length-1]};ckShow()})}
+ CK={rows,flip:0,tid:tid||'a:'+S.acc[0].id,file:f.name,from:ds[0],to:ds[ds.length-1]};ckShow()})}
 function ckItems(){let id=CK.tid.slice(2),deb=CK.tid[0]=='d',o=[];
  S.tx.forEach(t=>{let e=0;
   if(deb){if(t.type=='expense'&&t.acct==id)e=-t.amt;else if(t.type=='debtpay'&&t.debt==id){o.push({t,date:t.date,name:t.name,eff:t.amt});if(t.int>0)o.push({t,syn:1,date:t.date,name:'Interest: '+t.name,eff:-t.int});return}}
@@ -33,5 +33,5 @@ function ckShow(){let sc=($('#m .md')||{}).scrollTop||0,r=ckRun(),deb=CK.tid[0]=
 function ckDel(id){let i=S.tx.findIndex(t=>t.id==id),t=S.tx[i];if(i<0)return;S.tx.splice(i,1);save();render();ckShow();toast('Deleted',()=>{S.tx.splice(i,0,t);save();render();ckShow()})}
 function ckFix(id,a){let t=S.tx.find(x=>x.id==id);if(!t)return;let old=t.amt;t.amt=t.amt<0?-a:a;if(t.type=='debtpay'&&t.int>t.amt)t.int=0;save();render();ckShow();toast('Amount updated',()=>{t.amt=old;save();render();ckShow()})}
 function ckAdd(){let r=ckRun();IM={rows:r.miss.map((c,k)=>({id:k,date:c.date,name:c.name,raw:CK.rows[c.i].raw,on:1})),flip:CK.flip,hist:imHist(),tid:CK.tid,bal:'',file:CK.file+' · missing lines'};imTarget();IM.rows.forEach(imGuess);imShow()}
-{const n=NAV.find(x=>x[0]=='tx'),t0=n[3];n[3]=function(){return t0().replace("+ Income</button>","+ Income</button><button class=\"btn gh s\" onclick=\"txForm('refund')\">+ Refund</button>").replace("onchange=imp(this)></label>",`onchange=imp(this)></label><label class="btn gh s" style="margin:0;cursor:pointer">Check against statement<input type=file accept=.csv hidden onchange=ckFile(this)></label>${CK?'<button class="btn gh s" onclick=ckShow()>Check again</button>':''}`)}}
+{const n=NAV.find(x=>x[0]=='tx'),t0=n[3];n[3]=function(){return t0().replace("+ Income</button>","+ Income</button><button class=\"btn gh s\" onclick=\"txForm('refund')\">+ Refund</button>").replace("onchange=imp(this)></label>",`onchange=imp(this)></label><button class="btn gh s" onclick=chkOpen()>Check my balance</button>`)}}
 render();
