@@ -7,7 +7,7 @@ function ahPay(p,h){let P=pp(),t=today();
  if(!P.r){let inc=S.tx.filter(x=>x.type=='income'&&x.date>=addD(t,-92));return{net:inc.length?sum(inc,x=>x.amt)/6:0,how:'average of your recent paycheques'}}
  let fs=p.a>t?p.a:addD(t,1),ex=h>40&&fs<=p.b?(h-40)/5*wdays(fs,p.b):0,q=perPay(p,ex);
  return{net:Math.max(0,q.net),how:`${q.wd} weekdays × 8 h${q.oth?`, +${q.oth} h overtime`:''}${q.off?`, −${q.off} h off`:''}${ex?`, +${+ex.toFixed(1)} h what-if overtime`:''}`}}
-function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.filter(a=>a.type=='cash').map(a=>a.id);
+function ahRun(X){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.filter(a=>a.type=='cash').map(a=>a.id);
  const P=ahPeriods(t,end).filter(p=>!received(p.pay,perPay(p).net));
  P.forEach(p=>{let q=ahPay(p,o.hrs);ev.push({d:p.pay,n:'Payday',a:q.net,k:'pay',how:q.how,p})});
  S.bills.forEach(b=>{if(b.acct&&!cashIds.includes(b.acct))return;let d=b.next;if(d<t){ev.push({d:t,n:b.name+' (overdue)',a:-b.amt,k:'bill'});if(b.freq=='one-time')return;while(d<t)d=addF(d,b.freq)}
@@ -18,6 +18,7 @@ function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.fil
  let c=cm_(),l3=[1,2,3].map(i=>addM(c,-i)),bm={};S.bills.forEach(b=>{let f={weekly:52/12,biweekly:26/12,monthly:1,quarterly:1/3,annual:1/12}[b.freq]||0;bm[b.cat]=(bm[b.cat]||0)+b.amt*f});S.yearly.forEach(x=>bm[x.cat]=(bm[x.cat]||0)+x.amt*x.n/12);
  let cats=S.cats.filter(k=>k!='Debt Payments'&&k!='Interest charges'),mv=k=>Math.max(0,(S.bud[k]>0?S.bud[k]:sum(l3,x=>mo(x).cat[k]||0)/3)-(bm[k]||0)),mon=sum(cats,mv),spent=sum(cats,k=>Math.max(0,(mo(c).cat[k]||0)-(bm[k]||0))),
   T=D(t),leftNow=Math.max(0,mon-spent),dLeft=dim(T.getFullYear(),T.getMonth())-T.getDate()+1,daily=d=>{let x=D(d);return x.getMonth()==T.getMonth()&&x.getFullYear()==T.getFullYear()?leftNow/dLeft:mon/dim(x.getFullYear(),x.getMonth())};
+ if(X)X.forEach(e=>{if(e.d>=t&&e.d<=end)ev.push({...e})});
  ev.sort((x,y)=>x.d.localeCompare(y.d)||(y.a-x.a));
  let nextPay=P[0]&&P[0].pay,bal=cash(),bal2=bal,ser=[],i=0,vs=0;
  let nb=0,nv=0;for(const e of ev)if(e.k!='pay'&&(!nextPay||e.d<nextPay))nb-=e.a;
