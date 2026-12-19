@@ -105,3 +105,5 @@ main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .ahleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}.ahleg span{display:inline-flex;align-items:center;gap:6px}
 .ahleg i{display:inline-block}.lg-line{width:16px;height:3px;border-radius:2px;background:var(--g)}.lg-cush{width:16px;border-top:2px dashed var(--y)}
 .lg-pay{width:9px;height:9px;border-radius:50%;background:var(--g)}.lg-bill{width:9px;height:9px;border-radius:50%;border:2px solid var(--y)}
+.needc{cursor:pointer;border-radius:12px;margin:-6px;padding:6px;transition:background .15s}.needc:hover,.needc:focus-visible{background:color-mix(in srgb,var(--c2) 70%,transparent);outline:none}.needi{display:inline-block;color:var(--g);font-weight:700;margin-left:2px}
+.li.nw{flex-wrap:nowrap!important}.li.nw>.f{flex:1 1 auto!important;min-width:0}.li.nw>b,.li.nw>span:not(.f){white-space:nowrap}
