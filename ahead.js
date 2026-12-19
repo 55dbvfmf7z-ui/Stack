@@ -21,13 +21,14 @@ function ahRun(){let o=AH(),t=today(),end=addD(t,o.days),ev=[],cashIds=S.acc.fil
  ev.sort((x,y)=>x.d.localeCompare(y.d)||(y.a-x.a));
  let nextPay=P[0]&&P[0].pay,bal=cash(),bal2=bal,ser=[],i=0,vs=0;
  let nb=0,nv=0;for(const e of ev)if(e.k!='pay'&&(!nextPay||e.d<nextPay))nb-=e.a;
- for(let d=t;d<=end;d=addD(d,1)){let dv=daily(d);bal-=dv;vs+=dv;if(!nextPay||d<nextPay)nv+=dv;if(!nextPay||d>=nextPay)bal2-=dv;while(i<ev.length&&ev[i].d==d){bal+=ev[i].a;bal2+=ev[i].a;ev[i].bal=bal;i++}ser.push({d,bal,bal2})}
+ let lk={},nvc={};cats.forEach(k=>lk[k]=Math.max(0,mv(k)-Math.max(0,(mo(c).cat[k]||0)-(bm[k]||0))));let lks=sum(cats,k=>lk[k]);
+ for(let d=t;d<=end;d=addD(d,1)){let dv=daily(d);bal-=dv;vs+=dv;if(!nextPay||d<nextPay){nv+=dv;let x=D(d),cur=x.getMonth()==T.getMonth()&&x.getFullYear()==T.getFullYear();cats.forEach(k=>{let w=cur?(lks?lk[k]/lks:0):(mon?mv(k)/mon:0);if(w)nvc[k]=(nvc[k]||0)+dv*w})}if(!nextPay||d>=nextPay)bal2-=dv;while(i<ev.length&&ev[i].d==d){bal+=ev[i].a;bal2+=ev[i].a;ev[i].bal=bal;i++}ser.push({d,bal,bal2})}
  let low=ser.reduce((m,s)=>s.bal<m.bal?s:m,ser[0]),safe=Math.max(0,Math.min(...ser.map(s=>s.bal2))-o.cush),short=ser.find(s=>s.bal<o.cush);
  let Pp=pp(),payM=Pp.r?Pp.wk(o.hrs)*52/12*Pp.nf+Pp.fx*2:sum(S.tx.filter(x=>x.type=='income'&&x.date>=addD(t,-92)),x=>x.amt)/3,
   billM=sum(S.bills.filter(b=>b.freq!='one-time'&&!(b.acct&&!cashIds.includes(b.acct))),b=>b.amt*({weekly:52/12,biweekly:26/12,monthly:1,quarterly:1/3,annual:1/12}[b.freq]||0)),
   minM=sum(S.debts.filter(x=>db(x)>0&&x.min>0&&!S.bills.some(b=>b.name.toLowerCase().includes(x.name.toLowerCase()))),x=>x.min),
   surplus=payM-billM-minM-mon-yrm;
- return{o,t,end,ev,ser,low,safe,short,P,mon,leftNow,vs,nextPay:P[0]&&P[0].pay,yrm,needBills:nb,needVar:nv,payM,billM,minM,surplus}}
+ return{o,t,end,ev,ser,low,safe,short,P,mon,leftNow,vs,nextPay:P[0]&&P[0].pay,yrm,needBills:nb,needVar:nv,needCats:nvc,payM,billM,minM,surplus}}
 // ---- interactive projected-balance chart (drawn at real size, hover/tap/arrow keys for details)
 let AHR=null,AHI=-1;
 function ahChart(r){AHR=r;setTimeout(ahDraw,0);return`<div id=ahc class=ahc tabindex=0 aria-label="Projected balance chart. Use left and right arrow keys to step through days." onkeydown="ahKey(event)"></div><div class="ahleg sm mut"><span><i class=lg-line></i>Balance</span><span><i class=lg-cush></i>Cushion ${fmt(r.o.cush)}</span><span><i class=lg-pay></i>Payday</span><span><i class=lg-bill></i>Bill or payment</span></div>`}
@@ -70,12 +71,25 @@ function ahMoney(home){let r=ahRun(),o=r.o,pd=d=>D(d).toLocaleDateString('en-CA'
  return`<div class="card hero ${r.short?'bad':''}">
  ${np&&pay?`<div class=payday><span class=pdot></span><span>Next payday <b>${pd(np)}</b>${dn==0?' (today)':dn==1?' (tomorrow)':` (in ${dn} days)`}</span><b class=pos>≈ ${fmt(pay.a)}</b></div>`:''}
  <div class=duo><div><div class=k>You have</div><div class=big>${fmt(have)}</div><div class="sm mut">${ca.length>1?ca.map(a=>esc(a.name)+' '+fmt(ab(a))).join(' · '):'In '+esc((ca[0]||{}).name||'chequing')}${last?`<br><span class="${stale?'warnc':''}">Up to date through ${D(last).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}</span>`:''}</div></div>
- <div><div class=k>${np?'Needed before payday':'Needed next '+o.days+' days'}</div><div class=big>${fmt(need)}</div><div class="sm mut">${r.needBills>=.005?`${fmt(r.needBills)} bills · ${fmt(r.needVar)} everyday`:'Everyday spending only'}</div></div></div>
+ <div class=needc tabindex=0 role=button title="See what this covers" onclick="needOpen()" onkeydown="if(event.key=='Enter')needOpen()"><div class=k>${np?'Needed before payday':'Needed next '+o.days+' days'} <span class=needi>›</span></div><div class=big>${fmt(need)}</div><div class="sm mut">${r.needBills>=.005?`${fmt(r.needBills)} bills · ${fmt(r.needVar)} everyday`:'Everyday spending only'}</div></div></div>
  ${stale?`<div class="sm warnbox">Your last chequing entry is from ${D(last).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}. Add newer transactions so these numbers match your bank. <a onclick="go('tx')">Add or import</a></div>`:''}
  ${r.short?`<div class="xtra bad"><div class=k>Heads up</div><div class=big>Short ${fmt(o.cush-r.low.bal)}</div><div class=sm>Your balance would drop to ${fmt(r.low.bal)} around ${pd(r.low.d)}. <a onclick="go('ahead')">See how to cover it</a></div></div>`
  :`<div class=xtra><div class=k>Extra you can put on debt now</div><div class="big pos">${fmt(ex)}</div><div class=sm>Covers every bill and payment through ${pd(r.end)} and keeps your ${fmt(o.cush)} cushion.${held>=1?` ${fmt(held)} is held back for bills after payday.`:''}</div>
  ${tg&&ex>=10?`<button class="btn" style="margin-top:10px" onclick="txForm('transfer',0,{to:'d:${tg.id}',amt:${Math.floor(ex)}})">Pay ${fmt(Math.floor(ex))} to ${esc(tg.name)}</button>`:''}</div>`}
  <div class="sm monthly">${sp>=0?`Each month after that, about <b class=pos>${fmt(sp)}</b> is left over`:`A usual month runs about <b class=neg>${fmt(-sp)}</b> short`} on ${S.set.rate?`${o.hrs}-hour weeks`:'your recent pay'}, after bills ${fmt(r.billM)}, minimums ${fmt(r.minM)} and everyday spending ${fmt(r.mon)}.${tg&&sp>=10&&(+S.set.extra||0)!=Math.floor(sp/10)*10?` <a onclick="S.set.extra=${Math.floor(sp/10)*10};save();go('debt')">Use ${fmt(Math.floor(sp/10)*10)}/month in my debt plan</a>`:''}</div></div>`}
+function needOpen(){let r=ahRun(),np=r.nextPay,til=np?addD(np,-1):r.end,pd=d=>fd(d,1),
+ E=r.ev.filter(e=>e.k!='pay'&&(!np||e.d<np)),cats=Object.entries(r.needCats||{}).filter(([k,v])=>v>=.5).sort((a,b)=>b[1]-a[1]),
+ tot=r.needBills+r.needVar,ic={bill:'Bill',debt:'Debt payment',save:'Set-aside'},days=Math.round((D(til)-D(r.t))/864e5)+1;
+ $('#m').innerHTML=`<div class=mb onmousedown="if(event.target==this)cm()"><div class=md style="max-width:540px"><h3 style="margin-bottom:4px">Needed before payday</h3>
+ <div class="sm mut" style="margin-bottom:12px">${np?`Today through ${pd(til)} (${days} day${days==1?'':'s'}). Your next paycheque lands ${pd(np)}.`:`The next ${r.o.days} days.`}</div>
+ <div class=card style="background:var(--c2);padding:12px 14px;margin-bottom:14px"><div class="row sp"><span>Total</span><b style="font-size:20px">${fmt(tot)}</b></div>
+ <div class="row sp sm mut"><span>Bills and payments</span><span>${fmt(r.needBills)}</span></div><div class="row sp sm mut"><span>Everyday spending (estimate)</span><span>${fmt(r.needVar)}</span></div>
+ <div class="row sp sm" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><span>You have in chequing</span><b>${fmt(cash())}</b></div>
+ <div class="row sp sm"><span>${cash()>=tot?'Left after these':'Short by'}</span><b class="${cash()>=tot?'pos':'neg'}">${fmt(Math.abs(cash()-tot))}</b></div></div>
+ <h2 style="margin-bottom:4px">Bills and payments</h2>${E.length?E.map(e=>`<div class="li sm nw"><span class=mut style="min-width:88px">${pd(e.d)}</span><span class=f>${esc(e.n)}<div class=mut>${ic[e.k]||''}</div></span><b>${fmt(-e.a)}</b></div>`).join(''):'<p class="sm mut" style="padding:8px 0">Nothing due before payday.</p>'}
+ <h2 style="margin:16px 0 4px">Everyday spending</h2><div class="sm mut" style="margin-bottom:4px">What's left in each budget for this stretch, spread evenly over the days. Bills already listed above are taken out so nothing is counted twice.</div>
+ ${cats.length?cats.map(([k,v])=>`<div class="li sm nw"><span class="f catlink" style="border:0" onclick="cm();catTx(S.cats.indexOf(${JSON.stringify(k).replace(/"/g,'&quot;')}))">${esc(k)}</span><span class=mut>${fmt(v/days)}/day</span><b style="min-width:76px;text-align:right">${fmt(v)}</b></div>`).join(''):'<p class="sm mut" style="padding:8px 0">No everyday spending expected. Set category budgets on the Budget page to plan for it.</p>'}
+ <div class=row style="margin-top:14px"><button class="btn gh s" onclick="cm();go('ahead')">Full forecast</button><button class="btn gh s" onclick="cm();go('bill')">Bills</button><button class="btn gh s" onclick="cm();go('bud')">Budget</button><button class="btn s" onclick=cm()>Close</button></div></div></div>`}
 function aheadv(){let r=ahRun(),o=r.o,P=pp(),pd=d=>D(d).toLocaleDateString('en-CA',{month:'short',day:'numeric'}),ok=!r.short,
  chip=(k,v,l)=>`<button class="${o[k]==v?'on':''}" onclick="ahSet('${k}',${v})">${l}</button>`,
  pays=r.ev.filter(e=>e.k=='pay'),rows=[{d:r.t,lab:'Now',a:cash()},...pays.map(e=>({d:e.d,lab:pd(e.d),a:e.a,how:e.how}))].map((p,i,A)=>{let nx=A[i+1]?A[i+1].d:addD(r.end,1),out=-sum(r.ev.filter(e=>e.k!='pay'&&e.d>=p.d&&e.d<nx),e=>e.a),endBal=(r.ser.filter(s=>s.d<nx).slice(-1)[0]||{}).bal;return{...p,out,nx,endBal}}),
