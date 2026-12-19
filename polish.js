@@ -19,4 +19,5 @@ new MutationObserver(()=>tidy($('#main'))).observe($('#main'),{childList:true,su
  return h}}
 {const n=NAV.find(x=>x[0]=='bill'),b0=n[3];n[3]=function(){let y=new Date().getFullYear(),cm=new Date().getMonth()+1;return b0().replace(/(Due |Overdue · |last paid )(\d{4}-\d\d-\d\d)/g,(m,a,d)=>a+fd(d)).replace(/<span class=mut style="width:52px">(\d\d)-(\d\d)<\/span>/g,(m,mm,dd)=>`<span class=mut style="width:56px">${fd(((+mm<cm)?y+1:y)+'-'+mm+'-'+dd)}</span>`)}}
 NAV.find(x=>x[0]=='hrs')[2]='Pay';
+{const p0=paydays;paydays=function(n){return p0(n).filter(d=>!received(d,pp().floor/2))}}
 render();
