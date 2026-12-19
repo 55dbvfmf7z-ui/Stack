@@ -86,3 +86,4 @@ main>.row.sp .sub{margin-bottom:0}
 main .li>b,main .li>.pos,main .li>span:not(.f){white-space:nowrap}
 main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .homehead{align-items:flex-start!important}
+.catlink{color:var(--tx);cursor:pointer;font-weight:600;border-bottom:1px dashed color-mix(in srgb,var(--mut) 60%,transparent)}.catlink:hover{color:var(--g);border-color:var(--g)}
