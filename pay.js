@@ -23,7 +23,7 @@ function hrsv(){let s=S.set,p=pp(),t=today(),cur=perOf(t),prev=perOf(pdd(cur.a,-
   ${p.r&&paid&&!done?`<button class="btn gh s" style="margin-top:8px" onclick="txForm('income',0,{amt:${r.net.toFixed(2)},gross:${r.g.toFixed(2)},name:'Paycheque',date:'${q.pay}'})">Record this paycheque</button>`:''}</div>`};
  return head('Pay','Every weekday counts as 8 hours. Adjust a pay period for overtime or time off.')+
  (p.r?'':'<div class=card style="margin-bottom:14px;border-color:var(--y)">Enter your hourly rate under Pay setup to see what each paycheque will be.</div>')+
- `<div class="grid g2">${card(prev,'Last pay period')}${card(cur,'This pay period')}${card(n1,'Next pay period')}${card(n2,'After that')}</div>
+ `<div class="grid g2 pers">${card(prev,'Last pay period')}${card(cur,'This pay period')}${card(n1,'Next pay period')}${card(n2,'After that')}</div>
  <div class="grid g2"><div class=card><h2>Pay setup</h2>${inp('rate','Hourly rate')}${inp('ot','Overtime multiplier','1.5 means time and a half. Applies to hours you add.')}
  <div class=k style="margin:4px 0 6px">Pay schedule</div>${inp('pe','First pay period ends on day','The second period runs from the next day to month end.')}${inp('p1','Payday (day of month)')}${inp('p2','Other payday (day of month)','Each pay period is paid on the next payday after it ends. 0 means the last day of the month.')}
  <p class="sm mut" style="margin:4px 0 12px">Stat holidays fall on weekdays, so they count as paid 8-hour days. Remove hours only for unpaid time off.</p>${dedCard()}</div>
