@@ -123,3 +123,10 @@ main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .tip{margin-bottom:12px}.tip .tiph{display:block;font-size:15.5px;margin-top:2px;line-height:1.3}.tip .tipb{margin-top:6px;line-height:1.5;color:color-mix(in srgb,var(--tx) 88%,var(--mut))}
 .tipsm{margin-top:12px;border-left:3px solid var(--g)}
 .tipgrid{align-items:start}.tipgrid .tip{margin:0}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}@media(max-width:420px){.stgrid{grid-template-columns:1fr}}
+.stp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.stp a{color:var(--g);cursor:pointer;font-weight:600}
+.stst{margin:6px 0 8px;padding:8px 10px;border-radius:10px;font-size:13.5px;font-weight:600;background:var(--c2)}
+.stst.ok{color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--c2))}.stst.due{color:var(--y);background:color-mix(in srgb,var(--y) 12%,var(--c2))}
+.stst.bad{color:var(--r);background:color-mix(in srgb,var(--r) 12%,var(--c2))}.stst.mid{color:var(--tx)}
+.stg{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-bottom:6px}.stg span{color:var(--mut)}.stg b{text-align:right;font-variant-numeric:tabular-nums}
+.stadv{margin-top:8px;line-height:1.45;color:color-mix(in srgb,var(--tx) 85%,var(--mut))}
