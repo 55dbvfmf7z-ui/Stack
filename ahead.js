@@ -1,10 +1,7 @@
 // ---- Ahead: cash-flow forecast
 const AH=()=>({days:45,cush:200,hrs:40,extra:0,...(S.set.ah||{})}),ahSet=(k,v)=>{(S.set.ah??={})[k]=v;save();render()};
 const addD=(s,n)=>{let d=D(s);d.setDate(d.getDate()+n);return iso(d)},ymd=(y,m,d)=>iso(new Date(y,m,d,12)),dim=(y,m)=>new Date(y,m+1,0).getDate();
-function ahPeriods(from,to){let o=[],f=D(from),pe=+S.set.pe||15,p1=+S.set.p1||20,p2=+S.set.p2;
- for(let i=-2;i<5;i++){let y=f.getFullYear(),m=f.getMonth()+i,a=new Date(y,m,1,12);y=a.getFullYear();m=a.getMonth();
-  o.push({a:ymd(y,m,1),b:ymd(y,m,Math.min(pe,dim(y,m))),pay:ymd(y,m,Math.min(p1,dim(y,m)))});
-  o.push({a:ymd(y,m,pe+1),b:ymd(y,m,dim(y,m)),pay:p2==0?ymd(y,m+1,dim(y,m+1)):ymd(y,m+1,Math.min(p2,dim(y,m+1)))})}
+function ahPeriods(from,to){let o=[],d=addD(from,-75);for(let k=0;k<12;k++){let p=perOf(d);o.push(p);d=addD(p.b,1)}
  return o.filter(p=>p.pay>=from&&p.pay<=to).sort((x,y)=>x.pay.localeCompare(y.pay))}
 function ahPay(p,h){let P=pp(),t=today();
  if(!P.r){let inc=S.tx.filter(x=>x.type=='income'&&x.date>=addD(t,-92));return{net:inc.length?sum(inc,x=>x.amt)/6:0,how:'average of your recent paycheques'}}
