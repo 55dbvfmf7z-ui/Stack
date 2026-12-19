@@ -23,7 +23,7 @@ function imParse(txt){let R=csvParse(txt);if(!R.length)return[];let first=R[0],h
  else{R.forEach(c=>{let d=imD(c[0]);if(!d)return;let a=imN(c[2]),b=imN(c[3]),v=(a!=null&&b!=null)?b-Math.abs(a):a!=null&&c.length>3&&c[3]===''?-Math.abs(a):a!=null?a:b;if(!v)return;if(a==null&&b!=null)v=Math.abs(b);rows.push({date:d,name:String(c[1]||'Imported').trim().replace(/\s+/g,' ').slice(0,70),raw:v})})}
  return rows}
 function imp(el){let f=el.files[0];if(!f)return;f.text().then(x=>{el.value='';let rows=imParse(x);if(!rows)return toast('Could not find date and amount columns in that file');if(!rows.length)return toast('No transactions found in that file');
- if(rows.length>1&&rows[0].date>rows[rows.length-1].date)rows.reverse();;
+ {let up=0,dn=0;for(let i=1;i<rows.length;i++){if(rows[i].date>rows[i-1].date)up++;else if(rows[i].date<rows[i-1].date)dn++}if(dn>up)rows.reverse();rows=rows.map((r,i)=>[r,i]).sort((a,b)=>a[0].date.localeCompare(b[0].date)||a[1]-b[1]).map(x=>x[0])}
  let hist={},cnt={};S.tx.filter(t=>t.type=='expense'&&t.cat).forEach(t=>{let k=imKey(t.name);if(!k)return;cnt[k]??={};cnt[k][t.cat]=(cnt[k][t.cat]||0)+1});Object.keys(cnt).forEach(k=>hist[k]=Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1])[0][0]);
  IM={rows:rows.map((r,i)=>({...r,id:i,on:1})),flip:0,hist,tid:'a:'+S.acc[0].id,bal:'',file:f.name};imTarget();IM.rows.forEach(imGuess);imDups();imShow()})}
 function imTarget(){let id=IM.tid.slice(2);IM.target=IM.tid[0]=='a'?{acc:S.acc.find(a=>a.id==id)}:{debt:S.debts.find(d=>d.id==id)}}
