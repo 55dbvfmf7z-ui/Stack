@@ -107,3 +107,16 @@ main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .lg-pay{width:9px;height:9px;border-radius:50%;background:var(--g)}.lg-bill{width:9px;height:9px;border-radius:50%;border:2px solid var(--y)}
 .needc{cursor:pointer;border-radius:12px;margin:-6px;padding:6px;transition:background .15s}.needc:hover,.needc:focus-visible{background:color-mix(in srgb,var(--c2) 70%,transparent);outline:none}.needi{display:inline-block;color:var(--g);font-weight:700;margin-left:2px}
 .li.nw{flex-wrap:nowrap!important}.li.nw>.f{flex:1 1 auto!important;min-width:0}.li.nw>b,.li.nw>span:not(.f){white-space:nowrap}
+.afmd{max-width:560px}
+.afgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.afgrid label:first-child{grid-column:1/-1}
+@media(max-width:420px){.afgrid{grid-template-columns:1fr}}
+.afv{margin-top:6px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--c2)}
+.afv .afvh{font-size:20px;font-weight:750;letter-spacing:-.01em;margin-bottom:2px}
+.afv.ok{background:color-mix(in srgb,var(--g) 12%,var(--c2));border-color:color-mix(in srgb,var(--g) 40%,transparent)}.afv.ok .afvh{color:var(--g)}
+.afv.cau,.afv.wait{background:color-mix(in srgb,var(--y) 12%,var(--c2));border-color:color-mix(in srgb,var(--y) 40%,transparent)}.afv.cau .afvh,.afv.wait .afvh{color:var(--y)}
+.afv.no{background:color-mix(in srgb,var(--r) 12%,var(--c2));border-color:color-mix(in srgb,var(--r) 40%,transparent)}.afv.no .afvh{color:var(--r)}
+.aflist{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.afl{display:flex;gap:10px;font-size:13.5px;line-height:1.4}.afi{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;margin-top:1px}
+.afl.ok .afi{background:color-mix(in srgb,var(--g) 22%,transparent);color:var(--g)}.afl.cau .afi{background:color-mix(in srgb,var(--y) 22%,transparent);color:var(--y)}
+.afl.bad .afi{background:color-mix(in srgb,var(--r) 22%,transparent);color:var(--r)}.afl.info .afi{background:var(--c2);color:var(--mut)}.afl.info{color:var(--mut)}
+@media(max-width:480px){.homehead h1{font-size:22px}.homehead .btn.s{padding:5px 10px;font-size:12.5px}}
