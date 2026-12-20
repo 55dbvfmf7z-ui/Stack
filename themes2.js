@@ -1,0 +1,15 @@
+// ---- more themes + a visual theme picker
+const TH2={black:['Black','#000','#0b0b0c','#151517','#f2f2f3',0],slate:['Slate','#0f1419','#161d25','#1f2832','#e6edf3',0],frost:['Frost','#2b303b','#353b48','#3e4555','#eceff4',0],ocean:['Ocean','#06131a','#0c1e27','#132a35','#e2f3f7',0],
+ plum:['Plum','#130c17','#1d1322','#291b30','#f5ecf8',0],ember:['Ember','#140b09','#20120f','#2d1a15','#f8ebe6',0],paper:['Paper','#f5efe4','#fffcf6','#eee6d7','#2a241e',1],mint:['Mint','#ecf5f0','#fff','#e1eee7','#12201a',1],sky:['Sky','#edf2f9','#fff','#e2e9f4','#132033',1]},
+ TH0={dark:['Charcoal','#0e100f','#161a18','#1e2320','#eef2ef',0],midnight:['Midnight','#0a0e1a','#121829','#1a2238','#eaf0ff',0],forest:['Forest','#0b110d','#121c15','#1a2820','#ecf5ee',0],mocha:['Mocha','#14100d','#1e1814','#2a211b','#f5ede6',0],light:['Light','#f3f5f3','#fff','#eef1ef','#151917',1]},
+ THALL={...TH0,...TH2},isLight=t=>!!(THALL[t]||[])[5];
+Object.entries(TH2).forEach(([k,v])=>TH.splice(TH.length-1,0,[k,v[0],v[1]]));
+applyTheme=function(){let t=S.set.theme=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(S.set.theme||'dark'),r=document.documentElement;r.dataset.theme=t;
+ r.style.setProperty('--g',(ACC[S.set.accent]||ACC.green)[isLight(t)?1:0]);r.style.setProperty('--fs',{s:.92,m:1,l:1.12}[S.set.fs||'m']);document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(r).getPropertyValue('--bg').trim())};
+function thTile(k){let a=(ACC[S.set.accent]||ACC.green),cur=(S.set.theme||'dark')==k;
+ if(k=='auto')return`<button class="tht ${cur?'on':''}" onclick="S.set.theme='auto';save();render()"><div class=thp style="background:linear-gradient(110deg,#0e100f 50%,#f3f5f3 50%)"><i style="height:14px;width:60%;background:${a[0]}"></i></div><div class=thl>Match device<small>auto</small></div></button>`;
+ let [l,bg,cd,c2,tx,lt]=THALL[k],ac=a[lt?1:0];
+ return`<button class="tht ${cur?'on':''}" onclick="S.set.theme='${k}';save();render()" title="${l}"><div class=thp style="background:${bg}"><i style="height:22px;background:${cd};border:1px solid ${c2};padding:4px"></i><i style="height:5px;width:70%;background:${tx};opacity:.85"></i><i style="height:5px;width:45%;background:${ac}"></i><i style="height:5px;width:55%;background:${c2}"></i></div><div class=thl style="background:${c2};color:${tx}">${l}<small style="color:${tx};opacity:.6">${lt?'light':'dark'}</small></div></button>`}
+{const n=NAV.find(x=>x[0]=='set'),s0=n[3];n[3]=function(){let h=s0(),a=h.indexOf('<div class=k style="margin-bottom:6px">Theme</div><div class=row style="margin-bottom:14px">');if(a<0)return h;let b=h.indexOf('<div class=k style="margin-bottom:6px">Accent colour</div>',a);if(b<0)return h;
+ return h.slice(0,a)+`<div class="row sp" style="margin-bottom:6px"><span class=k>Theme</span><button class="btn gh s" onclick="let L=Object.keys(THALL).filter(k=>k!=(S.set.theme||'dark'));S.set.theme=L[Math.floor(Math.random()*L.length)];save();render();toast('Theme: '+THALL[S.set.theme][0])">Surprise me</button></div><div class=thg>${[...Object.keys(THALL),'auto'].map(thTile).join('')}</div>`+h.slice(b)}}
+render();
