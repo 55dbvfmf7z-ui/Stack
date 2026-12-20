@@ -42,3 +42,15 @@ function coachCard(){let L=S.debts.filter(d=>db(d)>0);if(!L.length)return`<div c
  <div class=dcsec><div class=k>Smart moves</div>${tips.map(([h,b])=>`<details class=dct><summary>${h}</summary><div class="sm">${b}</div></details>`).join('')}</div></div>`}
 {const n=NAV.find(x=>x[0]=='debt'),d0=n[3];n[3]=function(){return d0()+coachCard()}}
 render();
+// ===== Debt Payments budget follows your minimum payments =====
+function dpParts(){return S.debts.filter(d=>db(d)>.005&&(d.min||0)>0).map(d=>({d,m:+(d.st&&d.st.min!=null?d.st.min:d.min),src:d.st&&d.st.date?`${fd(d.st.date)} statement`:'debt details'}))}
+function dpAutoVal(){let v=sum(dpParts(),x=>x.m)+(S.set.dpX?+S.set.extra||0:0);return Math.round(v*100)/100}
+function dpSync(){if(S.set.dpAuto===false||!S.cats.includes('Debt Payments'))return;let v=dpAutoVal();if(v>0){if(S.bud['Debt Payments']!==v){S.bud['Debt Payments']=v;save()}}else if(S.bud['Debt Payments']){delete S.bud['Debt Payments'];save()}}
+{const r0=render;render=function(){try{dpSync()}catch(e){}r0()}}
+function dpDecor(){if(V!='bud')return;let a=[...$('#main').querySelectorAll('.catlink')].find(x=>x.textContent=='Debt Payments');if(!a)return;let row=a.closest('.row.sp');if(!row||row.dataset.dp)return;row.dataset.dp=1;let box=row.parentElement,inp=row.querySelector('input'),on=S.set.dpAuto!==false,P=dpParts();
+ if(inp&&on){inp.disabled=true;inp.title='Set automatically from your minimum payments';inp.style.opacity=.75}
+ box.insertAdjacentHTML('beforeend',`<div class="sm dpa">${on?`<b>Auto:</b> ${P.length?P.map(x=>`${esc(x.d.name)} ${fmt(x.m)} <span class=mut>(${x.src})</span>`).join(' + '):'no minimums set yet'}${S.set.dpX&&+S.set.extra?` + planned extra ${fmt(+S.set.extra)}`:''} = <b>${fmt(dpAutoVal())}</b>
+  <div class=row style="margin-top:6px;gap:14px"><label class=row style="margin:0;flex-wrap:nowrap;gap:6px"><input type=checkbox ${S.set.dpX?'checked':''} onchange="S.set.dpX=this.checked;save();render()"><span>Include my planned extra (${fmt(+S.set.extra||0)}/mo)</span></label><a onclick="S.set.dpAuto=false;save();render()">Set it myself</a></div>`
+  :`You're setting this budget yourself. <a onclick="S.set.dpAuto=true;save();render()">Match my minimum payments (${fmt(dpAutoVal())})</a>`}</div>`)}
+new MutationObserver(()=>dpDecor()).observe($('#main'),{childList:true});
+render();
