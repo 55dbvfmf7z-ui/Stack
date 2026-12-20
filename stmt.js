@@ -1,10 +1,10 @@
 // ---- credit card statements: read a PDF (or CSV / pasted text), update balance, minimum, due date, rate and transactions
 // --- minimal PDF text extraction (no libraries): inflate content streams, read text operators, map fonts via ToUnicode
 async function pdfText(buf){let u=new Uint8Array(buf),L=u.length,s='';for(let i=0;i<L;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,Math.min(L,i+8192)));
- if(/\/Encrypt\s/.test(s))throw new Error('encrypted');
- let re=/\bobj\b([\s\S]{0,1500}?)\bstream\r?\n/g,m,outs=[];
- while(m=re.exec(s)){let dict=m[1],st=re.lastIndex,en=s.indexOf('endstream',st);if(en<0)break;let e=en;while(e>st&&(s.charCodeAt(e-1)==10||s.charCodeAt(e-1)==13))e--;re.lastIndex=en;
-  if(/\/Subtype\s*\/Image|\/DCTDecode|\/JPXDecode/.test(dict))continue;let data=u.subarray(st,e);
+ let dcr=null;if(/\/Encrypt\b/.test(s))dcr=await pdfDecryptor(s);
+ let re=/(\d+)\s+(\d+)\s+obj\b((?:(?!endobj)[\s\S]){0,1500}?)\bstream\r?\n/g,m,outs=[];
+ while(m=re.exec(s)){let dict=m[3],onum=+m[1],ogen=+m[2],st=re.lastIndex,en=s.indexOf('endstream',st);if(en<0)break;let e=en;while(e>st&&(s.charCodeAt(e-1)==10||s.charCodeAt(e-1)==13))e--;re.lastIndex=en;
+  if(/\/Subtype\s*\/Image|\/DCTDecode|\/JPXDecode/.test(dict))continue;let data=u.subarray(st,e);if(dcr&&!/\/Type\s*\/XRef/.test(dict)){try{data=await dcr(onum,ogen,data)}catch(_){continue}}
   if(/\/ASCII85Decode/.test(dict)){let t=String.fromCharCode.apply(null,data).replace(/\s/g,'');t=t.replace(/^<~/,'');let z=t.indexOf('~>');if(z>=0)t=t.slice(0,z);let o=[],g=[];for(const ch of t){if(ch=='z'&&!g.length){o.push(0,0,0,0);continue}g.push(ch.charCodeAt(0)-33);if(g.length==5){let v=g.reduce((a,c)=>a*85+c,0);o.push(v>>>24&255,v>>>16&255,v>>>8&255,v&255);g=[]}}if(g.length){let k=g.length;while(g.length<5)g.push(84);let v=g.reduce((a,c)=>a*85+c,0);o.push(...[v>>>24&255,v>>>16&255,v>>>8&255,v&255].slice(0,k-1))}data=new Uint8Array(o);dict=dict.replace('/ASCII85Decode','')}
   if(/\/FlateDecode/.test(dict)){try{let ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(data).catch(()=>{});w.close().catch(()=>{});let ab=await new Response(ds.readable).arrayBuffer(),b=new Uint8Array(ab),t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,Math.min(b.length,i+8192)));outs.push(t)}catch(_){}}
   else if(!/\/Filter/.test(dict)){let t='';for(let i=0;i<data.length;i+=8192)t+=String.fromCharCode.apply(null,data.subarray(i,Math.min(data.length,i+8192)));outs.push(t)}}
@@ -86,11 +86,13 @@ function stOpen(id){let L=S.debts.filter(d=>d.type=='Credit card'||d.limit||/car
  <p class="sm mut" style="margin-top:12px">The file is read on this device only and is not saved or uploaded anywhere.</p></div></div>`}
 async function stFile(el){let f=el.files[0];if(!f)return;el.value='';
  if(/\.csv$/i.test(f.name)||f.type=='text/csv'){let rows=imParse(await f.text());if(!rows)return toast('Could not find date and amount columns in that file');return stReview({rows},f.name)}
- toast('Reading statement…');let t='';try{t=await pdfText(await f.arrayBuffer())}catch(e){t=''}
- let o=stParse(t);if(!t||(o.bal==null&&o.min==null&&!o.rows.length)){toast("Couldn't read that PDF. Copy and paste its text instead.");$('#st_txt')?.focus();return}
+ toast('Reading statement…');let t='',why='',enc=false;try{let buf=await f.arrayBuffer(),hd=new TextDecoder('latin1').decode(new Uint8Array(buf).subarray(0,Math.min(buf.byteLength,4e6)));enc=/\/Encrypt\b/.test(hd);t=await pdfText(buf)}catch(e){why=String(e.message||e)}
+ let o=stParse(t);if(!t.trim()){let msg=enc?"This PDF is locked in a way STACK can't open (it may need a password). Open it, select all the text, copy it, and paste it below.":/unsupported/.test(why)?"This PDF uses protection STACK doesn't support. Copy and paste its text below instead.":"STACK couldn't find any text in this PDF. It may be a scanned image. Copy and paste the text below if you can, or download the CSV version.";
+  let el=$('#st_txt');if(el){el.focus();el.insertAdjacentHTML('beforebegin',`<div class="warn" style="margin-top:8px">${msg}</div>`)}else toast(msg);return}
+ o.text=t;if(o.bal==null&&o.min==null&&!o.rows.length)toast("STACK read the PDF but couldn't spot the totals. Fill them in, or see the text it read at the bottom.");
  stReview(o,f.name)}
 function stReview(o,file){let id=$('#st_card')?.value||CS?.debt;let d=S.debts.find(x=>x.id==id);if(!d)return;
- CS={debt:id,file,date:o.date||'',bal:o.bal??'',prev:o.prev??'',min:o.min??'',due:o.due||'',rate:o.rate??'',limit:o.limit??'',int:o.int??'',sync:o.bal!=null};
+ CS={text:o.text||'',debt:id,file,date:o.date||'',bal:o.bal??'',prev:o.prev??'',min:o.min??'',due:o.due||'',rate:o.rate??'',limit:o.limit??'',int:o.int??'',sync:o.bal!=null};
  let rows=(o.rows||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));IM={rows:rows.map((r,i)=>({...r,id:i,on:1})),flip:0,hist:imHist(),tid:'d:'+id,bal:'',file:file+' · '+d.name};imTarget();IM.rows.forEach(imGuess);imDups();imShow()}
 const stAt=(d,date)=>d.bal0+sum(S.tx.filter(t=>t.date<=date),t=>(t.acct==d.id&&t.type=='expense'?t.amt:0)-(t.debt==d.id&&t.type=='debtpay'?t.amt-(t.int||0):0));
 {const s0=imShow;imShow=function(){s0();if(!CS||IM.tid!='d:'+CS.debt)return;let md=$('#m .md'),d=S.debts.find(x=>x.id==CS.debt);if(!md||!d)return;
@@ -100,7 +102,7 @@ const stAt=(d,date)=>d.bal0+sum(S.tx.filter(t=>t.date<=date),t=>(t.acct==d.id&&t
  md.querySelector('h3').insertAdjacentHTML('afterend',`<div class="card" style="background:var(--c2);margin:4px 0 12px"><b>${esc(d.name)} statement</b><div class=stgrid style="margin-top:8px">
   ${f('date','Statement date','date')}${f('bal','Statement balance','number',fmt(db(d)))}${f('min','Minimum payment','number',fmt(d.min||0))}${f('due','Payment due date','date',d.due?'day '+d.due:'')}${f('rate','Interest rate %','number',d.rate+'%')}${f('limit','Credit limit','number',d.limit?fmt(d.limit):'')}${f('prev','Previous balance','number')}${f('int','Interest charged','number')}</div>
   ${bal!=null&&diff!=null?`<label class=row style="margin:10px 0 0;flex-wrap:nowrap"><input type=checkbox ${CS.sync?'checked':''} onchange="CS.sync=this.checked;imShow()"><span class=sm>${Math.abs(diff)<.005?'<b class=pos>STACK will match the statement balance.</b>':`Match STACK to the statement balance. After adding ${n} transaction${n==1?'':'s'}, STACK would show ${fmt(at)} on ${fd(CS.date)}, ${fmt(Math.abs(diff))} ${diff>0?'less':'more'} than the statement. Ticking this adjusts the card by ${diff>0?'+':'−'}${fmt(Math.abs(diff))}.`}</span></label>`:bal!=null?'<div class="sm mut" style="margin-top:8px">Add the statement date to check the balance.</div>':''}
-  <div class="sm mut" style="margin-top:8px">Check these against your statement. Blank fields are left unchanged.</div></div>`);
+  <div class="sm mut" style="margin-top:8px">Check these against your statement. Blank fields are left unchanged.</div>${CS.text?`<details style="margin-top:10px"><summary class=sm style="cursor:pointer;color:var(--g)">See the text STACK read from your PDF</summary><pre class=sttxt>${esc(CS.text.slice(0,6000))}</pre><button type=button class="btn gh s" onclick="stCopy()">Copy it (long numbers hidden)</button><div class="sm mut" style="margin-top:6px">If a total wasn't picked up, paste this to Claude and the reader can be adjusted for your bank.</div></details>`:''}</div>`);
  let b=[...md.querySelectorAll('button')].find(x=>/^Add \d+ transaction/.test(x.textContent));if(b)b.textContent=n?`Update card and add ${n} transaction${n==1?'':'s'}`:'Update card'}}
 {const g0=imGo;imGo=function(){if(!CS||IM.tid!='d:'+CS.debt){CS=null;return g0()}let c=CS,d=S.debts.find(x=>x.id==c.debt);CS=null;
  if(IM.rows.some(r=>r.on))g0();else{cm()}if(!d)return;let num=v=>v===''||v==null||isNaN(+v)?null:+v,adj=0;
@@ -109,6 +111,7 @@ const stAt=(d,date)=>d.bal0+sum(S.tx.filter(t=>t.date<=date),t=>(t.acct==d.id&&t
  d.st={date:c.date,bal:num(c.bal),prev:num(c.prev),min:num(c.min),due:c.due,rate:num(c.rate),limit:num(c.limit),int:num(c.int),file:c.file,at:today(),adj:+adj.toFixed(2)};(d.stH??=[]).push(d.st);if(d.stH.length>24)d.stH.shift();
  save();render();toast(`${d.name} updated from statement${adj?` (balance adjusted ${adj>0?'+':'−'}${fmt(Math.abs(adj))})`:''}`)}}
 {const d0=imDups;imDups=function(){d0();let t=IM.target;if(!t.debt)return;IM.rows.forEach(r=>{if(r.dup||!/interest|intérêt/i.test(r.name))return;let a=Math.abs(r.raw);if(S.tx.some(x=>((x.type=='debtpay'&&x.debt==t.debt.id&&Math.abs((x.int||0)-a)<.005)||(x.type=='expense'&&x.acct==t.debt.id&&Math.abs(x.amt-a)<.005&&/interest/i.test(x.name+x.cat)))&&Math.abs((D(x.date)-D(r.date))/864e5)<=25)){r.dup=1;r.on=0;r.note='Interest already recorded.'}})}}
+function stCopy(){let t=(CS&&CS.text||'').replace(/\b\d[\d ]{6,}\d\b/g,m=>m.replace(/\d/g,'#'));navigator.clipboard?.writeText(t).then(()=>toast('Copied, with long numbers hidden'),()=>toast('Could not copy'))}
 const stPaid=(d,since)=>sum(S.tx.filter(t=>t.type=='debtpay'&&t.debt==d.id&&t.date>since),t=>t.amt)+sum(S.tx.filter(t=>t.type=='expense'&&t.refund&&t.acct==d.id&&t.date>since),t=>-t.amt);
 // --- advice panel on each card
 function stPanel(d){let st=d.st,b=db(d),t=today();
