@@ -130,3 +130,12 @@ main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .stst.bad{color:var(--r);background:color-mix(in srgb,var(--r) 12%,var(--c2))}.stst.mid{color:var(--tx)}
 .stg{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-bottom:6px}.stg span{color:var(--mut)}.stg b{text-align:right;font-variant-numeric:tabular-nums}
 .stadv{margin-top:8px;line-height:1.45;color:color-mix(in srgb,var(--tx) 85%,var(--mut))}
+.bkt{margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--c2)}.bkt span{font-weight:600}
+.anx{margin-bottom:12px;border-left:3px solid var(--y)}.anr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.anr:first-of-type{border-top:0}
+.ani{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--y);background:color-mix(in srgb,var(--y) 18%,transparent);margin-top:1px}.anr .f{flex:1;min-width:0}.anx .lnk{color:var(--g);cursor:pointer;font-weight:600}
+.famd{max-width:440px}.faamt{font-size:44px;font-weight:750;text-align:center;letter-spacing:-.02em;margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.fapad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.fapad button{min-height:50px;font-size:21px;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--c2);color:var(--tx);cursor:pointer;font-family:inherit}.fapad button:active{transform:scale(.97)}
+@media(min-width:761px){.fapad button{min-height:40px;font-size:17px}}
+.fach{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fach::-webkit-scrollbar{display:none}.fach button{white-space:nowrap;flex:none}
+.fax{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px}.fax a{cursor:pointer;color:var(--mut)}.fax a:hover{color:var(--g)}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--c2);padding:1px 5px;border-radius:5px}
