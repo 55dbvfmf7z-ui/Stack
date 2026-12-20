@@ -147,3 +147,4 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--c2);
 .dcg span{font-size:12px}.dcg b{font-size:18px}.dcg small{color:var(--mut);font-size:12px}@media(max-width:560px){.dcg{grid-template-columns:1fr}}
 .dct{padding:8px 0;border-top:1px dashed var(--line)}.dct:first-of-type{border-top:0}.dct summary{cursor:pointer;font-weight:600;font-size:14px}.dct summary::marker{color:var(--g)}.dct .sm{margin:6px 0 2px 16px;line-height:1.5;color:color-mix(in srgb,var(--tx) 85%,var(--mut))}
 .dc .lnk{color:var(--g);cursor:pointer;font-weight:600}
+.dpa{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--c2);line-height:1.5}.dpa a{color:var(--g);cursor:pointer;font-weight:600}.dpa input[type=checkbox]{width:16px;height:16px;min-height:0}
