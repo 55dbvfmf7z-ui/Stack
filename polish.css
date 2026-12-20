@@ -139,3 +139,4 @@ main .li>span.mut:first-child{white-space:nowrap;min-width:58px}
 .fach{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fach::-webkit-scrollbar{display:none}.fach button{white-space:nowrap;flex:none}
 .fax{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px}.fax a{cursor:pointer;color:var(--mut)}.fax a:hover{color:var(--g)}
 code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--c2);padding:1px 5px;border-radius:5px}
+.sttxt{max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:11.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:8px 0}
